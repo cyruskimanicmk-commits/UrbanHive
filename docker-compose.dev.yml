@@ -1,0 +1,28 @@
+version: '3.8'
+
+# Development environment configuration
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+services:
+  web:
+    command: python manage.py runserver 0.0.0.0:8000
+    environment:
+      - DEBUG=True
+      - CREATE_SUPERUSER=True
+      - DJANGO_ENV=development
+      - DJANGO_SUPERUSER_EMAIL=${DJANGO_SUPERUSER_EMAIL:-admin@example.com}
+      - DJANGO_SUPERUSER_PASSWORD=${DJANGO_SUPERUSER_PASSWORD:-admin123}
+    volumes:
+      - .:/app
+      - /app/node_modules
+    ports:
+      - "8000:8000"
+
+  celery_worker:
+    command: celery -A marketing_site worker --loglevel=debug --concurrency=2
+    environment:
+      - DEBUG=True
+
+  celery_beat:
+    command: celery -A marketing_site beat --loglevel=debug
+

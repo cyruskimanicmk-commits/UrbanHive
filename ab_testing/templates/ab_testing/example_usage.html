@@ -1,0 +1,69 @@
+{% comment %}
+Example Django template usage for A/B testing
+
+In your views:
+- request.ab_tests['test_name'] contains test info
+- request.ab_variants['test_name'] contains variant ('A' or 'B')
+
+Example view:
+def my_view(request):
+    variant = request.ab_variants.get('homepage_cta', 'A')
+    return render(request, 'template.html', {'cta_variant': variant})
+{% endcomment %}
+
+{% load static %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>A/B Test Example</title>
+</head>
+<body>
+    <h1>A/B Testing Example</h1>
+    
+    {# Example: Different CTA buttons based on variant #}
+    {% if request.ab_variants.homepage_cta == 'A' %}
+        {# Control variant #}
+        <button style="background-color: blue; color: white;">
+            Click Here
+        </button>
+    {% elif request.ab_variants.homepage_cta == 'B' %}
+        {# Test variant #}
+        <button style="background-color: green; color: white;">
+            Get Started Now!
+        </button>
+    {% else %}
+        {# Default (no test active) #}
+        <button>Click Here</button>
+    {% endif %}
+    
+    {# Example: Different headlines #}
+    {% if request.ab_variants.homepage_headline == 'B' %}
+        <h2>Welcome! Start Your Journey Today</h2>
+    {% else %}
+        <h2>Welcome</h2>
+    {% endif %}
+    
+    {# Record conversion on click (requires JavaScript) #}
+    <script>
+        function recordConversion(testName) {
+            fetch('/api/ab-testing/convert/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: JSON.stringify({
+                    test_name: testName
+                })
+            });
+        }
+        
+        // Example: Record conversion on button click
+        document.querySelector('button').addEventListener('click', function() {
+            recordConversion('homepage_cta');
+        });
+    </script>
+</body>
+</html>
+

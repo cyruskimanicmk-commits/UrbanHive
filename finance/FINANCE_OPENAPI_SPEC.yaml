@@ -1,0 +1,425 @@
+openapi: 3.0.3
+info:
+  title: UrbanHive Finance & Accounting API
+  description: |
+    Complete Finance and Accounting API for Kenya-based land selling operations.
+    
+    Features:
+    - Chart of Accounts management
+    - Double-entry journal posting
+    - Customer lifecycle (quotations to receipts)
+    - Cash and M-Pesa reconciliation
+    - Approval workflows
+    - Period controls
+    - Financial reporting
+    - Offline sync
+  version: 1.0.0
+  contact:
+    name: UrbanHive Development Team
+    email: dev@urbanhive.com
+
+servers:
+  - url: https://api.urbanhive.com/finance/v1
+    description: Production server
+  - url: https://staging-api.urbanhive.com/finance/v1
+    description: Staging server
+  - url: http://localhost:8000/finance/v1
+    description: Development server
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Accounts
+    description: Chart of accounts operations
+  - name: Journals
+    description: Journal entry operations
+  - name: Invoices
+    description: Tax invoice operations
+  - name: Receipts
+    description: Payment receipt operations
+  - name: M-Pesa
+    description: M-Pesa transaction operations
+  - name: Reconciliation
+    description: Bank and M-Pesa reconciliation
+  - name: Periods
+    description: Accounting period controls
+  - name: Approvals
+    description: Approval workflow operations
+  - name: Sync
+    description: Offline sync operations
+
+paths:
+  /accounts/:
+    get:
+      tags: [Accounts]
+      summary: List accounts
+      parameters:
+        - name: account_type
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Account'
+
+  /accounts/{id}/:
+    get:
+      tags: [Accounts]
+      summary: Get account details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+
+  /journals/:
+    get:
+      tags: [Journals]
+      summary: List journals
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [DRAFT, PENDING_APPROVAL, POSTED, REVERSED]
+      responses:
+        '200':
+          description: Successful response
+    
+    post:
+      tags: [Journals]
+      summary: Create journal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JournalCreate'
+      responses:
+        '201':
+          description: Journal created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journal'
+
+  /journals/{id}/post/:
+    post:
+      tags: [Journals]
+      summary: Post journal to GL
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Journal posted successfully
+
+  /invoices/:
+    get:
+      tags: [Invoices]
+      summary: List tax invoices
+      responses:
+        '200':
+          description: Successful response
+    
+    post:
+      tags: [Invoices]
+      summary: Create tax invoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxInvoiceCreate'
+      responses:
+        '201':
+          description: Invoice created
+
+  /receipts/:
+    get:
+      tags: [Receipts]
+      summary: List receipts
+      responses:
+        '200':
+          description: Successful response
+    
+    post:
+      tags: [Receipts]
+      summary: Create receipt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptCreate'
+      responses:
+        '201':
+          description: Receipt created
+
+  /mpesa-transactions/:
+    get:
+      tags: [M-Pesa]
+      summary: List M-Pesa transactions
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [UNMATCHED, MATCHED, RECONCILED]
+      responses:
+        '200':
+          description: Successful response
+
+  /mpesa-transactions/{id}/match/:
+    post:
+      tags: [M-Pesa]
+      summary: Match M-Pesa transaction to receipt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                receipt_id:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Transaction matched
+
+  /accounting-periods/:
+    get:
+      tags: [Periods]
+      summary: List accounting periods
+      responses:
+        '200':
+          description: Successful response
+
+  /accounting-periods/current/:
+    get:
+      tags: [Periods]
+      summary: Get current period
+      responses:
+        '200':
+          description: Current period
+
+  /accounting-periods/{id}/hard-close/:
+    post:
+      tags: [Periods]
+      summary: Hard close period
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Period closed
+
+  /sync/status/:
+    get:
+      tags: [Sync]
+      summary: Get sync status
+      responses:
+        '200':
+          description: Sync status
+
+  /sync/pull/:
+    post:
+      tags: [Sync]
+      summary: Pull changes from server
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                last_sync_timestamp:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: Changes returned
+
+  /sync/push/:
+    post:
+      tags: [Sync]
+      summary: Push changes to server
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                changes:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        '200':
+          description: Changes processed
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Account:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        account_type:
+          type: string
+        current_balance:
+          type: number
+          format: decimal
+        is_active:
+          type: boolean
+
+    Journal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        journal_number:
+          type: string
+        journal_date:
+          type: string
+          format: date
+        journal_type:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/JournalLine'
+
+    JournalLine:
+      type: object
+      properties:
+        account:
+          type: string
+          format: uuid
+        debit_amount:
+          type: number
+          format: decimal
+        credit_amount:
+          type: number
+          format: decimal
+        description:
+          type: string
+
+    JournalCreate:
+      type: object
+      required:
+        - journal_date
+        - journal_type
+        - description
+        - lines
+      properties:
+        journal_date:
+          type: string
+          format: date
+        journal_type:
+          type: string
+        description:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/JournalLine'
+
+    TaxInvoiceCreate:
+      type: object
+      required:
+        - customer_id
+        - customer_name
+        - subtotal
+      properties:
+        customer_id:
+          type: string
+          format: uuid
+        customer_name:
+          type: string
+        subtotal:
+          type: number
+          format: decimal
+        vat_applicable:
+          type: boolean
+
+    ReceiptCreate:
+      type: object
+      required:
+        - customer_id
+        - amount
+        - payment_method
+      properties:
+        customer_id:
+          type: string
+          format: uuid
+        amount:
+          type: number
+          format: decimal
+        payment_method:
+          type: string
+          enum: [CASH, BANK_TRANSFER, MPESA]
+
+
