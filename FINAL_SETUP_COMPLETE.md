@@ -33,9 +33,11 @@ All code implementation is complete. The following automated steps have been exe
 **If using virtual environment:**
 ```bash
 # Activate virtual environment first
-source venv/bin/activate  # Linux/Mac
+.\venv\Scripts\Activate.ps1  # Windows PowerShell (Primary)
 # or
-venv\Scripts\activate  # Windows
+venv\Scripts\activate.bat  # Windows CMD
+# or (Linux/Mac)
+# source venv/bin/activate
 
 # Install dependencies
 pip install -r requirements.txt
@@ -230,5 +232,17 @@ python manage.py test_google_workspace_api --user-id=1 --service=all
 ---
 
 **All code is ready!** Complete the manual steps above to finish setup.
+
+
+
+
+
+
+
+
+
+
+
+
 
 

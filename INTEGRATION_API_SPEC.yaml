@@ -1,0 +1,545 @@
+openapi: 3.0.3
+info:
+  title: UrbanHive Integration Layer API
+  description: Secure command API and webhook subscription endpoints for third-party integrations
+  version: 1.0.0
+  contact:
+    name: UrbanHive Integration Team
+
+servers:
+  - url: https://integration.urbanhive.com/api/v1
+    description: Production server
+
+security:
+  - ApiKeyAuth: []
+  - SignatureAuth: []
+
+paths:
+  /commands/create-lead:
+    post:
+      summary: Create a new lead
+      description: Create a lead record with initial data. Requires approval workflow for business record changes.
+      operationId: createLead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLeadRequest'
+      responses:
+        '201':
+          description: Lead created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /commands/update-crm-note:
+    post:
+      summary: Update CRM note
+      description: Add or update a note on a CRM record
+      operationId: updateCRMNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCRMNoteRequest'
+      responses:
+        '200':
+          description: Note updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /commands/create-marketing-job-draft:
+    post:
+      summary: Create marketing job draft
+      description: Create a draft marketing job that requires approval
+      operationId: createMarketingJobDraft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMarketingJobDraftRequest'
+      responses:
+        '201':
+          description: Draft created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /commands/submit-for-approval:
+    post:
+      summary: Submit item for approval
+      description: Submit a draft or request for approval workflow
+      operationId: submitForApproval
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitForApprovalRequest'
+      responses:
+        '200':
+          description: Submitted for approval
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /commands/request-reconciliation-suggestion:
+    post:
+      summary: Request reconciliation suggestion
+      description: Request a suggestion for finance reconciliation (enters approval workflow)
+      operationId: requestReconciliationSuggestion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestReconciliationSuggestionRequest'
+      responses:
+        '200':
+          description: Request submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /commands/generate-report-export:
+    post:
+      summary: Generate report export
+      description: Generate and export a report based on allowed data scopes
+      operationId: generateReportExport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateReportExportRequest'
+      responses:
+        '202':
+          description: Export generation started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /commands/create-task:
+    post:
+      summary: Create a task
+      description: Create a task record (may require approval based on scope)
+      operationId: createTask
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaskRequest'
+      responses:
+        '201':
+          description: Task created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /commands/notify-user:
+    post:
+      summary: Send notification to user
+      description: Send a notification to a user within allowed scopes
+      operationId: notifyUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotifyUserRequest'
+      responses:
+        '200':
+          description: Notification sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /webhooks/subscriptions:
+    post:
+      summary: Create webhook subscription
+      description: Subscribe to canonical events with webhook delivery
+      operationId: createWebhookSubscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookSubscriptionRequest'
+      responses:
+        '201':
+          description: Subscription created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookSubscriptionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    get:
+      summary: List webhook subscriptions
+      description: Get list of active webhook subscriptions
+      operationId: listWebhookSubscriptions
+      responses:
+        '200':
+          description: List of subscriptions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookSubscriptionsList'
+
+  /webhooks/subscriptions/{subscriptionId}:
+    delete:
+      summary: Delete webhook subscription
+      description: Remove a webhook subscription
+      operationId: deleteWebhookSubscription
+      parameters:
+        - name: subscriptionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Subscription deleted
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    SignatureAuth:
+      type: apiKey
+      in: header
+      name: X-Signature
+
+  schemas:
+    CreateLeadRequest:
+      type: object
+      required:
+        - idempotencyKey
+        - data
+      properties:
+        idempotencyKey:
+          type: string
+          description: Unique key to prevent duplicate requests
+        data:
+          type: object
+          properties:
+            name:
+              type: string
+            email:
+              type: string
+            phone:
+              type: string
+            source:
+              type: string
+            propertyInterest:
+              type: string
+
+    UpdateCRMNoteRequest:
+      type: object
+      required:
+        - idempotencyKey
+        - aggregateId
+        - data
+      properties:
+        idempotencyKey:
+          type: string
+        aggregateId:
+          type: string
+          description: ID of the CRM record
+        data:
+          type: object
+          properties:
+            note:
+              type: string
+            noteType:
+              type: string
+              enum: [internal, public]
+
+    CreateMarketingJobDraftRequest:
+      type: object
+      required:
+        - idempotencyKey
+        - data
+      properties:
+        idempotencyKey:
+          type: string
+        data:
+          type: object
+          properties:
+            campaignName:
+              type: string
+            targetAudience:
+              type: string
+            budget:
+              type: number
+
+    SubmitForApprovalRequest:
+      type: object
+      required:
+        - idempotencyKey
+        - aggregateId
+        - approvalType
+      properties:
+        idempotencyKey:
+          type: string
+        aggregateId:
+          type: string
+        approvalType:
+          type: string
+          enum: [lead_conversion, marketing_job, reconciliation]
+
+    RequestReconciliationSuggestionRequest:
+      type: object
+      required:
+        - idempotencyKey
+        - data
+      properties:
+        idempotencyKey:
+          type: string
+        data:
+          type: object
+          properties:
+            transactionId:
+              type: string
+            suggestedAction:
+              type: string
+
+    GenerateReportExportRequest:
+      type: object
+      required:
+        - idempotencyKey
+        - reportType
+        - filters
+      properties:
+        idempotencyKey:
+          type: string
+        reportType:
+          type: string
+          enum: [leads, sales, finance_summary]
+        filters:
+          type: object
+
+    CreateTaskRequest:
+      type: object
+      required:
+        - idempotencyKey
+        - data
+      properties:
+        idempotencyKey:
+          type: string
+        data:
+          type: object
+          properties:
+            title:
+              type: string
+            description:
+              type: string
+            assigneeId:
+              type: string
+            dueDate:
+              type: string
+              format: date-time
+
+    NotifyUserRequest:
+      type: object
+      required:
+        - idempotencyKey
+        - userId
+        - message
+      properties:
+        idempotencyKey:
+          type: string
+        userId:
+          type: string
+        message:
+          type: string
+        notificationType:
+          type: string
+          enum: [email, in_app, sms]
+
+    WebhookSubscriptionRequest:
+      type: object
+      required:
+        - eventTypes
+        - webhookUrl
+        - secret
+      properties:
+        eventTypes:
+          type: array
+          items:
+            type: string
+            enum: [LeadCreated, LeadQualified, ListingPublished, ReservationCreated, ClearedDepositConfirmed, ClearedFinalPaymentConfirmed, RefundApproved, ProjectClosed, UserProvisioned, UserDeprovisioned]
+        webhookUrl:
+          type: string
+          format: uri
+        secret:
+          type: string
+          description: Secret for webhook signature verification
+        filters:
+          type: object
+          description: Optional filters for events
+
+    CommandResponse:
+      type: object
+      properties:
+        correlationId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [accepted, pending_approval, completed]
+        message:
+          type: string
+
+    WebhookSubscriptionResponse:
+      type: object
+      properties:
+        subscriptionId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [active]
+
+    WebhookSubscriptionsList:
+      type: object
+      properties:
+        subscriptions:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              eventTypes:
+                type: array
+                items:
+                  type: string
+              webhookUrl:
+                type: string
+              status:
+                type: string
+              createdAt:
+                type: string
+                format: date-time
+
+  responses:
+    BadRequest:
+      description: Bad request - validation error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              details:
+                type: object
+
+    Forbidden:
+      description: Forbidden - RBAC or scope violation
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              requiredPermissions:
+                type: array
+                items:
+                  type: string
+
+    Conflict:
+      description: Conflict - idempotency key already used
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              existingCorrelationId:
+                type: string
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string

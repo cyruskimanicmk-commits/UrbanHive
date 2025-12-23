@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title desc">
+  <title id="title">UrbanHive Mark</title>
+  <desc id="desc">Hexagonal hive mark</desc>
+  <defs>
+    <linearGradient id="honey" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </linearGradient>
+  </defs>
+  <rect width="96" height="96" rx="20" fill="#0B1224"/>
+  <path d="M48 10l32 18v40L48 86 16 68V28z" fill="url(#honey)" opacity="0.95"/>
+  <path d="M48 18l21 12v24L48 74 27 54V30z" fill="#0B1224" opacity="0.85"/>
+  <circle cx="48" cy="48" r="12" fill="url(#honey)"/>
+</svg>

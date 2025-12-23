@@ -12,6 +12,23 @@ The real-time dashboard streams live KPI updates via WebSockets, including:
 - **Consent rate**: User consent acceptance rate
 - **Time to conversion**: Average time for leads to convert
 
+### Department Ownership
+
+Each dashboard widget is governed by the Kenya-mandated departments to keep SLA routing, escalations, and insights consistent with the ecosystem controls:
+
+| Dashboard Focus | Primary Department | Supporting Departments | Notes |
+| --- | --- | --- | --- |
+| Leads / Conversion KPIs | Marketing & Customer Acquisition | Sales, Customer Service & After Sales | Marketing drives campaigns; Sales uses the feed for follow-up prioritization |
+| Events & Sessions | Information Technology & Security | Marketing & Customer Acquisition | IT monitors telemetry health; Marketing inspects funnel drop-offs |
+| Consent Metrics | Legal & Compliance | Customer Service & After Sales, Marketing | Legal tracks compliance posture; customer teams handle remediation |
+| Lead Source Breakdown | Marketing & Customer Acquisition | Sales | Connects paid media to Sales-owned pipelines |
+| Active Deals / Reservations (custom panels) | Sales Department | Finance & Accounting, Land Inventory & Listings | Sales coordinates reservations; Finance monitors cash flow impact |
+| Collections / Receipts Panels | Finance & Accounting | Customer Service & After Sales | Finance owns receipting data; customer teams answer payment questions |
+| Project Delivery Readiness (custom panels) | Survey, Planning & Project Delivery | Land Inventory & Listings, Procurement & Administration | Tracks beaconing, utilities, logistics, and listing gates |
+| Risk & Exceptions Stream | Risk, Internal Controls & Audit | Executive & Strategy, IT & Security | Surfaces fraud alerts, overrides, SLA breaches |
+
+Dashboards should tag each widget with the department slug (`department_slug`) so RBAC, notifications, and alert rules inherit consistent ownership metadata.
+
 ## Architecture
 
 - **Django Channels**: WebSocket framework

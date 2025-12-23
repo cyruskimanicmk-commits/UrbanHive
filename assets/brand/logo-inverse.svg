@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" role="img" aria-labelledby="title desc">
+  <title id="title">UrbanHive Inverse Logo</title>
+  <desc id="desc">Light background variant with dark mark</desc>
+  <rect width="240" height="80" rx="12" fill="#F8FAFC"/>
+  <g transform="translate(20 16)">
+    <path d="M32 0l28 16v32L32 64 4 48V16z" fill="#0B1224" opacity="0.95"/>
+    <path d="M32 8l18 10v20L32 48 14 38V18z" fill="#0B1224" opacity="0.75"/>
+    <circle cx="32" cy="32" r="9" fill="#F97316"/>
+    <text x="76" y="36" fill="#0B1224" font-family="'Segoe UI', 'Inter', system-ui" font-size="26" font-weight="700" letter-spacing="1.2">UrbanHive</text>
+    <text x="76" y="54" fill="#475569" font-family="'Segoe UI', 'Inter', system-ui" font-size="12" font-weight="500" letter-spacing="0.6">Unified Platform</text>
+  </g>
+</svg>

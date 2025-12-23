@@ -59,6 +59,12 @@ services:
       - DB_PORT=5432
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - PYTHONPATH=/app:/app/modules/website:/app/modules/rems:/app/modules/afms:/app/integration-layer/service
+      - BASE_URL=http://localhost:8000
+      - WEBSITE_URL=http://localhost:8000
+      - REMS_URL=http://localhost:8000
+      - AFMS_URL=http://localhost:8000
+      - INTEGRATION_LAYER_URL=http://localhost:8000
     depends_on:
       db:
         condition: service_healthy
@@ -93,6 +99,12 @@ services:
       - DB_PORT=5432
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - PYTHONPATH=/app:/app/modules/website:/app/modules/rems:/app/modules/afms:/app/integration-layer/service
+      - BASE_URL=http://localhost:8000
+      - WEBSITE_URL=http://localhost:8000
+      - REMS_URL=http://localhost:8000
+      - AFMS_URL=http://localhost:8000
+      - INTEGRATION_LAYER_URL=http://localhost:8000
     depends_on:
       db:
         condition: service_healthy
@@ -127,6 +139,12 @@ services:
       - DB_PORT=5432
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - PYTHONPATH=/app:/app/modules/website:/app/modules/rems:/app/modules/afms:/app/integration-layer/service
+      - BASE_URL=http://localhost:8000
+      - WEBSITE_URL=http://localhost:8000
+      - REMS_URL=http://localhost:8000
+      - AFMS_URL=http://localhost:8000
+      - INTEGRATION_LAYER_URL=http://localhost:8000
     depends_on:
       db:
         condition: service_healthy

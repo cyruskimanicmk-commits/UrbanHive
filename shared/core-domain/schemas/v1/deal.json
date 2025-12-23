@@ -1,0 +1,17 @@
+{
+  "$id": "https://urbanhive.internal/schemas/v1/deal.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Deal",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "party_id": { "type": "string", "format": "uuid" },
+    "plot_id": { "type": "string", "format": "uuid" },
+    "listing_id": { "type": "string", "format": "uuid" },
+    "deal_reference": { "type": "string" },
+    "total_price_kes": { "type": "number" },
+    "status": { "type": "string", "enum": ["pending", "active", "completed", "cancelled"] },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "required": ["id", "party_id", "plot_id", "listing_id", "status", "created_at"]
+}

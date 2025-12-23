@@ -1,0 +1,17 @@
+{
+  "$id": "https://urbanhive.internal/schemas/v1/receipt.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Receipt",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "deal_id": { "type": "string", "format": "uuid" },
+    "amount_kes": { "type": "number" },
+    "method": { "type": "string", "enum": ["mpesa", "bank", "cash"] },
+    "mpesa_receipt": { "type": "string" },
+    "paid_at": { "type": "string", "format": "date-time" },
+    "journal_entry_id": { "type": "string", "format": "uuid" },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "required": ["id", "deal_id", "amount_kes", "method", "paid_at", "created_at"]
+}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" role="img" aria-labelledby="title desc">
+  <title id="title">UrbanHive Primary Logo</title>
+  <desc id="desc">Wordmark with hexagonal hive mark</desc>
+  <defs>
+    <linearGradient id="honey" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="80" rx="12" fill="#0B1224"/>
+  <g transform="translate(20 16)">
+    <path d="M32 0l28 16v32L32 64 4 48V16z" fill="url(#honey)" opacity="0.95"/>
+    <path d="M32 8l18 10v20L32 48 14 38V18z" fill="#0B1224" opacity="0.8"/>
+    <circle cx="32" cy="32" r="9" fill="url(#honey)"/>
+    <text x="76" y="36" fill="#F8FAFC" font-family="'Segoe UI', 'Inter', system-ui" font-size="26" font-weight="700" letter-spacing="1.2">UrbanHive</text>
+    <text x="76" y="54" fill="#CBD5E1" font-family="'Segoe UI', 'Inter', system-ui" font-size="12" font-weight="500" letter-spacing="0.6">Unified Platform</text>
+  </g>
+</svg>

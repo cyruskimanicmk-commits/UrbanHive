@@ -1,3 +1,0 @@
-# Meta (Facebook/Instagram) connectors
-
-

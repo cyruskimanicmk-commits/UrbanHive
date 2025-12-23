@@ -1,3 +1,0 @@
-# Desktop sync logic
-
-

@@ -1,0 +1,1 @@
+Shared packages for canonical contracts and cross-cutting services consumed by Website, REMS, AFMS, and the Integration Layer. Packages here are versioned and published to the internal registry; no module should import code across module boundaries except through these packages.

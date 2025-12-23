@@ -1,0 +1,19 @@
+{
+  "$id": "https://urbanhive.internal/schemas/v1/approval.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Approval",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "request_type": { "type": "string" },
+    "entity_type": { "type": "string" },
+    "entity_id": { "type": "string", "format": "uuid" },
+    "requested_by": { "type": "string", "format": "uuid" },
+    "approved_by": { "type": "string", "format": "uuid" },
+    "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+    "approval_level": { "type": "string", "enum": ["admin1", "admin2", "dual_control"] },
+    "expires_at": { "type": "string", "format": "date-time" },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "required": ["id", "request_type", "entity_type", "entity_id", "status", "created_at"]
+}

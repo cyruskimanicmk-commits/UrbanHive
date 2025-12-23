@@ -117,9 +117,11 @@ This will check:
 
 ```bash
 # Activate virtual environment first
-source venv/bin/activate  # Linux/Mac
+.\venv\Scripts\Activate.ps1  # Windows PowerShell (Primary)
 # or
-venv\Scripts\activate  # Windows
+venv\Scripts\activate.bat  # Windows CMD
+# or (Linux/Mac)
+# source venv/bin/activate
 
 # Install dependencies if not already installed
 pip install -r requirements.txt
@@ -286,5 +288,17 @@ You'll know setup is complete when:
 ---
 
 **Ready to start?** Begin with Step 1: Enable Google Workspace APIs in Google Cloud Console!
+
+
+
+
+
+
+
+
+
+
+
+
 
 

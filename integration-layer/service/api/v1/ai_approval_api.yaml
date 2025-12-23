@@ -1,0 +1,361 @@
+openapi: 3.0.3
+info:
+  title: AI Delegation and Approval API
+  version: 1.0.0
+  description: API for AI tool calls, proposal submission, approvals, executions, and webhooks
+
+servers:
+  - url: https://api.urbanhive.com/v1
+    description: Production server
+
+paths:
+  /ai/tool-calls:
+    post:
+      summary: Execute AI tool call
+      description: Call an AI tool with RBAC checks and logging
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToolCallRequest'
+      responses:
+        '200':
+          description: Tool call executed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolCallResponse'
+        '403':
+          description: Forbidden - insufficient permissions
+        '400':
+          description: Bad request
+
+  /ai/proposals:
+    post:
+      summary: Submit AI proposal
+      description: Submit a proposed action for approval
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposedActionRequest'
+      responses:
+        '201':
+          description: Proposal created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposedAction'
+        '400':
+          description: Bad request
+
+    get:
+      summary: List proposals
+      description: Get list of proposed actions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, submitted, approved, rejected, executed]
+        - name: tier
+          in: query
+          schema:
+            type: string
+            enum: [tier_1, tier_2, tier_3]
+      responses:
+        '200':
+          description: List of proposals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProposedAction'
+
+  /ai/proposals/{id}:
+    get:
+      summary: Get proposal details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Proposal details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposedAction'
+        '404':
+          description: Not found
+
+  /ai/approvals:
+    post:
+      summary: Submit approval
+      description: Approve or reject a proposed action
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequest'
+      responses:
+        '201':
+          description: Approval submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Approval'
+        '400':
+          description: Bad request
+
+    get:
+      summary: List approvals
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: proposed_action_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+      responses:
+        '200':
+          description: List of approvals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Approval'
+
+  /ai/executions:
+    post:
+      summary: Execute approved action
+      description: Execute a Tier 2 or Tier 3 action after approval
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExecutionRequest'
+      responses:
+        '200':
+          description: Action executed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutionResponse'
+        '403':
+          description: Not approved or insufficient permissions
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ToolCallRequest:
+      type: object
+      required:
+        - tool_name
+        - parameters
+      properties:
+        tool_name:
+          type: string
+          example: "create_lead"
+        parameters:
+          type: object
+          additionalProperties: true
+        delegation_policy_id:
+          type: string
+          format: uuid
+
+    ToolCallResponse:
+      type: object
+      properties:
+        result:
+          type: object
+        ledger_entry_id:
+          type: string
+          format: uuid
+
+    ProposedActionRequest:
+      type: object
+      required:
+        - task_catalog_id
+        - action_type
+        - description
+        - proposed_changes
+      properties:
+        task_catalog_id:
+          type: string
+          format: uuid
+        action_type:
+          type: string
+          example: "post_journal"
+        description:
+          type: string
+        proposed_changes:
+          type: object
+        policy_rules_triggered:
+          type: array
+          items:
+            type: string
+        evidence_attachments:
+          type: array
+          items:
+            type: object
+        tier:
+          type: string
+          enum: [tier_1, tier_2, tier_3]
+
+    ProposedAction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        task_catalog_id:
+          type: string
+          format: uuid
+        action_type:
+          type: string
+        description:
+          type: string
+        proposed_changes:
+          type: object
+        status:
+          type: string
+          enum: [draft, submitted, approved, rejected, executed]
+        tier:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    ApprovalRequest:
+      type: object
+      required:
+        - proposed_action_id
+        - approval_type
+        - status
+      properties:
+        proposed_action_id:
+          type: string
+          format: uuid
+        approval_type:
+          type: string
+          enum: [user_confirm, admin_approve, dual_admin]
+        status:
+          type: string
+          enum: [approved, rejected]
+        reason:
+          type: string
+
+    Approval:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        proposed_action_id:
+          type: string
+          format: uuid
+        approver_id:
+          type: string
+          format: uuid
+        approval_type:
+          type: string
+        status:
+          type: string
+        reason:
+          type: string
+        approved_at:
+          type: string
+          format: date-time
+
+    ExecutionRequest:
+      type: object
+      required:
+        - proposed_action_id
+      properties:
+        proposed_action_id:
+          type: string
+          format: uuid
+
+    ExecutionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        ledger_entry_id:
+          type: string
+          format: uuid
+        error_message:
+          type: string
+
+  # Webhook events (not standard OpenAPI, but for reference)
+  webhookEvents:
+    ApprovalOutcome:
+      type: object
+      properties:
+        event_type:
+          type: string
+          example: "approval.outcome"
+        proposed_action_id:
+          type: string
+          format: uuid
+        approval_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [approved, rejected]
+        timestamp:
+          type: string
+          format: date-time
+
+    ActionExecuted:
+      type: object
+      properties:
+        event_type:
+          type: string
+          example: "action.executed"
+        proposed_action_id:
+          type: string
+          format: uuid
+        ledger_entry_id:
+          type: string
+          format: uuid
+        timestamp:
+          type: string
+          format: date-time

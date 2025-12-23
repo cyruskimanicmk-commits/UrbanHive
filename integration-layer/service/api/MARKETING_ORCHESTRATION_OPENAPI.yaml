@@ -1,0 +1,1095 @@
+openapi: 3.0.3
+info:
+  title: UrbanHive Marketing Orchestration API
+  description: |
+    API for marketing orchestration, tracking, lead intake, insights ingestion,
+    exports, and drift review.
+    
+    ## Architecture Principles
+    - Website/Landing Pages: Read-optimized, fast acquisition surfaces
+    - Integration Layer: All writes routed through with webhooks, idempotency, retries
+    - REMS: Operational console for listings, sales, marketing
+    - AFMS: Source of truth for money, reconciliations, journals
+    
+    ## Event Contract
+    - REMS requests actions (ReservationRequested, DepositRequested)
+    - AFMS confirms cleared funds (DepositCleared, FinalPaymentCleared)
+    - Inventory status driven by AFMS confirmations only
+    
+  version: 1.0.0
+  contact:
+    name: UrbanHive API Team
+    email: api@urbanhive.co.ke
+
+servers:
+  - url: https://api.urbanhive.co.ke/v1
+    description: Production
+  - url: https://api.staging.urbanhive.co.ke/v1
+    description: Staging
+
+tags:
+  - name: Event Gateway
+    description: Server-side event tracking with fan-out to Meta/Google
+  - name: Lead Intake
+    description: Lead capture and deduplication
+  - name: Marketing Orchestration
+    description: Campaign management and publishing
+  - name: Insights
+    description: Platform insights ingestion
+  - name: Exports
+    description: RBAC-scoped data exports
+  - name: Drift Control
+    description: Platform state reconciliation
+
+paths:
+  # ============ EVENT GATEWAY ============
+  /events/ingest:
+    post:
+      tags:
+        - Event Gateway
+      summary: Ingest tracking event
+      description: |
+        Accepts events with idempotent deduplication.
+        Fans out to Meta CAPI and Google Measurement.
+        
+        Signature verification with HMAC-SHA256.
+      operationId: ingestEvent
+      security:
+        - webhookSignature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CanonicalEvent'
+      responses:
+        '200':
+          description: Event accepted (idempotent)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventIngestResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /events/{eventId}:
+    get:
+      tags:
+        - Event Gateway
+      summary: Get event status
+      operationId: getEvent
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Event details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventGatewayEvent'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /events/health:
+    get:
+      tags:
+        - Event Gateway
+      summary: Get connector health status
+      operationId: getConnectorHealth
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Connector health metrics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectorHealthResponse'
+
+  # ============ LEAD INTAKE ============
+  /leads:
+    post:
+      tags:
+        - Lead Intake
+      summary: Submit new lead
+      description: |
+        Captures leads from forms with deterministic deduplication.
+        Stores UTM context and click identifiers for attribution.
+      operationId: submitLead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadSubmitRequest'
+      responses:
+        '201':
+          description: Lead created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lead'
+        '200':
+          description: Existing lead matched (deduplicated)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lead'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /leads/{leadId}:
+    get:
+      tags:
+        - Lead Intake
+      summary: Get lead details
+      operationId: getLead
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Lead details with timeline
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadWithTimeline'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /leads/{leadId}/timeline:
+    get:
+      tags:
+        - Lead Intake
+      summary: Get unified customer timeline
+      description: Merges web events, CRM touches, site visits, finance milestones
+      operationId: getLeadTimeline
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Unified timeline
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerTimeline'
+
+  # ============ MARKETING ORCHESTRATION ============
+  /campaigns:
+    get:
+      tags:
+        - Marketing Orchestration
+      summary: List campaigns
+      operationId: listCampaigns
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: platform
+          in: query
+          schema:
+            type: string
+            enum: [meta, google, linkedin, tiktok, x]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, approved, live, paused, completed]
+      responses:
+        '200':
+          description: Campaign list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignListResponse'
+
+    post:
+      tags:
+        - Marketing Orchestration
+      summary: Create campaign
+      description: Creates campaign in draft state requiring approval
+      operationId: createCampaign
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCampaignRequest'
+      responses:
+        '201':
+          description: Campaign created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdJob'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /campaigns/{campaignId}/submit:
+    post:
+      tags:
+        - Marketing Orchestration
+      summary: Submit campaign for approval
+      operationId: submitCampaignForApproval
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Campaign submitted for approval
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdJob'
+
+  /campaigns/{campaignId}/approve:
+    post:
+      tags:
+        - Marketing Orchestration
+      summary: Approve campaign
+      description: Requires appropriate role. High-risk needs dual control.
+      operationId: approveCampaign
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comments:
+                  type: string
+      responses:
+        '200':
+          description: Campaign approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdJob'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /campaigns/{campaignId}/publish:
+    post:
+      tags:
+        - Marketing Orchestration
+      summary: Publish campaign to platform
+      description: Requires step-up verification for live publishing
+      operationId: publishCampaign
+      security:
+        - bearerAuth: []
+        - stepUpToken: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Campaign published
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdJob'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ============ INSIGHTS INGESTION ============
+  /insights/meta:
+    post:
+      tags:
+        - Insights
+      summary: Ingest Meta Ads insights
+      description: Receives insights from Meta webhook or scheduled sync
+      operationId: ingestMetaInsights
+      security:
+        - webhookSignature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MetaInsightsPayload'
+      responses:
+        '200':
+          description: Insights ingested
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  processed:
+                    type: integer
+
+  /insights/google:
+    post:
+      tags:
+        - Insights
+      summary: Ingest Google Ads insights
+      operationId: ingestGoogleInsights
+      security:
+        - webhookSignature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleInsightsPayload'
+      responses:
+        '200':
+          description: Insights ingested
+
+  # ============ EXPORTS ============
+  /exports:
+    post:
+      tags:
+        - Exports
+      summary: Create export job
+      description: |
+        Creates RBAC-scoped export. Sensitive exports require approval.
+        Supports CSV, Excel, Google Sheets.
+      operationId: createExport
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateExportRequest'
+      responses:
+        '201':
+          description: Export job created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportJob'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /exports/{exportId}:
+    get:
+      tags:
+        - Exports
+      summary: Get export job status
+      operationId: getExport
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: exportId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Export job details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportJob'
+
+  /exports/{exportId}/download:
+    get:
+      tags:
+        - Exports
+      summary: Download export file
+      description: Logs download event to audit log
+      operationId: downloadExport
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: exportId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Export file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ============ DRIFT CONTROL ============
+  /drift/reports:
+    get:
+      tags:
+        - Drift Control
+      summary: List drift reports
+      description: Shows differences between internal and platform state
+      operationId: listDriftReports
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [detected, reviewing, resolved, ignored]
+        - name: platform
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Drift reports
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriftReportListResponse'
+
+  /drift/reports/{reportId}/resolve:
+    post:
+      tags:
+        - Drift Control
+      summary: Resolve drift report
+      operationId: resolveDriftReport
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: reportId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - resolution
+              properties:
+                resolution:
+                  type: string
+                  enum: [accept_internal, sync_from_platform, ignore]
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Drift resolved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriftReport'
+
+  /drift/sync:
+    post:
+      tags:
+        - Drift Control
+      summary: Trigger manual reconciliation sync
+      description: Runs full reconciliation against platform APIs
+      operationId: triggerReconciliation
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                platform:
+                  type: string
+                  enum: [meta, google, all]
+      responses:
+        '202':
+          description: Sync initiated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: string
+                    format: uuid
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    webhookSignature:
+      type: apiKey
+      in: header
+      name: X-Webhook-Signature
+    stepUpToken:
+      type: apiKey
+      in: header
+      name: X-StepUp-Token
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    LimitParam:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+
+    # Event Gateway Schemas
+    CanonicalEvent:
+      type: object
+      required:
+        - eventName
+        - eventCategory
+        - source
+        - entityContext
+        - idempotencyKey
+      properties:
+        eventName:
+          type: string
+          enum:
+            - ListingView
+            - LeadSubmit
+            - VisitBooked
+            - ReservationRequested
+            - DepositCleared
+            - FinalPaymentCleared
+            - TransferCompleted
+        eventCategory:
+          type: string
+          enum: [tracking, lead, sales, finance, marketing]
+        source:
+          type: string
+          enum: [website, landing_page, rems, afms, crm, email, sms]
+        entityContext:
+          $ref: '#/components/schemas/EntityContext'
+        eventTime:
+          type: string
+          format: date-time
+        idempotencyKey:
+          type: string
+          format: uuid
+        correlationId:
+          type: string
+          format: uuid
+        attribution:
+          $ref: '#/components/schemas/Attribution'
+        userContext:
+          $ref: '#/components/schemas/UserContext'
+        properties:
+          type: object
+        schemaVersion:
+          type: string
+          default: "1.0.0"
+
+    EntityContext:
+      type: object
+      properties:
+        listingId:
+          type: string
+          format: uuid
+        plotId:
+          type: string
+          format: uuid
+        dealId:
+          type: string
+          format: uuid
+        leadId:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        locationId:
+          type: string
+          format: uuid
+        receiptId:
+          type: string
+          format: uuid
+
+    Attribution:
+      type: object
+      properties:
+        utmSource:
+          type: string
+        utmMedium:
+          type: string
+        utmCampaign:
+          type: string
+        utmContent:
+          type: string
+        utmTerm:
+          type: string
+        gclid:
+          type: string
+        fbclid:
+          type: string
+        ttclid:
+          type: string
+
+    UserContext:
+      type: object
+      properties:
+        userId:
+          type: string
+        sessionId:
+          type: string
+        deviceFingerprint:
+          type: string
+        ipAddress:
+          type: string
+        userAgent:
+          type: string
+        consentGranted:
+          type: boolean
+
+    EventIngestResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        eventId:
+          type: string
+          format: uuid
+        dedupKey:
+          type: string
+        status:
+          type: string
+          enum: [accepted, duplicate, failed]
+
+    EventGatewayEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        source:
+          type: string
+        status:
+          type: string
+          enum: [accepted, fanned_out, failed, dlq]
+        metaReceipt:
+          type: object
+        googleReceipt:
+          type: object
+        createdAt:
+          type: string
+          format: date-time
+
+    ConnectorHealthResponse:
+      type: object
+      additionalProperties:
+        type: object
+        properties:
+          status:
+            type: string
+            enum: [healthy, degraded, unhealthy, circuit_open]
+          successRate:
+            type: number
+          avgLatencyMs:
+            type: number
+          isAvailable:
+            type: boolean
+
+    # Lead Schemas
+    LeadSubmitRequest:
+      type: object
+      required:
+        - email
+        - source
+      properties:
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        source:
+          type: string
+          enum: [website, landing_page, whatsapp, call, referral]
+        listingId:
+          type: string
+          format: uuid
+        locationId:
+          type: string
+          format: uuid
+        utmSource:
+          type: string
+        utmMedium:
+          type: string
+        utmCampaign:
+          type: string
+        gclid:
+          type: string
+        fbclid:
+          type: string
+        consentMarketing:
+          type: boolean
+
+    Lead:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        phone:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        status:
+          type: string
+          enum: [new, contacted, qualified, site_visit, reserved, sold]
+        source:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    LeadWithTimeline:
+      allOf:
+        - $ref: '#/components/schemas/Lead'
+        - type: object
+          properties:
+            timeline:
+              $ref: '#/components/schemas/CustomerTimeline'
+
+    CustomerTimeline:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+              timestamp:
+                type: string
+                format: date-time
+              details:
+                type: object
+
+    # Campaign Schemas
+    CampaignListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdJob'
+        total:
+          type: integer
+        page:
+          type: integer
+
+    CreateCampaignRequest:
+      type: object
+      required:
+        - name
+        - platform
+        - objective
+      properties:
+        name:
+          type: string
+        platform:
+          type: string
+          enum: [meta, google, linkedin, tiktok, x]
+        objective:
+          type: string
+          enum: [awareness, reach, traffic, lead_gen, conversions, sales]
+        dailyBudget:
+          type: number
+        lifetimeBudget:
+          type: number
+        currency:
+          type: string
+          default: KES
+        targeting:
+          type: object
+        creative:
+          type: object
+        listingId:
+          type: string
+          format: uuid
+        landingPageVariantId:
+          type: string
+          format: uuid
+
+    AdJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        platform:
+          type: string
+        jobType:
+          type: string
+        state:
+          type: string
+        riskScore:
+          type: integer
+        platformId:
+          type: string
+        hasDrift:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type: string
+          format: date-time
+
+    # Insights Schemas
+    MetaInsightsPayload:
+      type: object
+      properties:
+        accountId:
+          type: string
+        dateRange:
+          type: object
+          properties:
+            start:
+              type: string
+              format: date
+            end:
+              type: string
+              format: date
+        insights:
+          type: array
+          items:
+            type: object
+
+    GoogleInsightsPayload:
+      type: object
+      properties:
+        customerId:
+          type: string
+        insights:
+          type: array
+          items:
+            type: object
+
+    # Export Schemas
+    CreateExportRequest:
+      type: object
+      required:
+        - name
+        - exportType
+        - exportFormat
+      properties:
+        name:
+          type: string
+        exportType:
+          type: string
+          enum: [listings, leads, deals, payments, campaigns, funnel]
+        exportFormat:
+          type: string
+          enum: [csv, excel, json, google_sheets]
+        queryParams:
+          type: object
+          properties:
+            dateFrom:
+              type: string
+              format: date
+            dateTo:
+              type: string
+              format: date
+            listingIds:
+              type: array
+              items:
+                type: string
+                format: uuid
+            columns:
+              type: array
+              items:
+                type: string
+        googleShareWith:
+          type: array
+          items:
+            type: string
+            format: email
+
+    ExportJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        exportType:
+          type: string
+        exportFormat:
+          type: string
+        status:
+          type: string
+          enum: [pending, processing, completed, failed, expired]
+        rowCount:
+          type: integer
+        fileSizeBytes:
+          type: integer
+        fileUrl:
+          type: string
+          format: uri
+        googleSheetUrl:
+          type: string
+          format: uri
+        requiresApproval:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+
+    # Drift Schemas
+    DriftReportListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DriftReport'
+        total:
+          type: integer
+
+    DriftReport:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        contentType:
+          type: string
+        contentId:
+          type: string
+          format: uuid
+        platform:
+          type: string
+        driftType:
+          type: string
+          enum: [status, budget, targeting, creative, schedule, missing, orphan]
+        status:
+          type: string
+          enum: [detected, reviewing, accepted, synced, ignored, resolved]
+        internalState:
+          type: object
+        platformState:
+          type: object
+        differences:
+          type: array
+          items:
+            type: object
+        detectedAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: string
+          format: date-time
+
+
+
+
+
+
+
+
+

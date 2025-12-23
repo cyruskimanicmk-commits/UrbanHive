@@ -1,0 +1,1149 @@
+openapi: 3.1.0
+info:
+  title: AFMS Commands & Events API
+  description: |
+    AFMS-First Finance Architecture API for UrbanHive Kenya Land Selling Ecosystem.
+    
+    This API defines the integration contracts between REMS and AFMS:
+    - **Commands**: REMS-to-AFMS requests for financial operations
+    - **Events**: AFMS-to-REMS notifications of financial outcomes
+    - **Workbench**: Finance user actions for reconciliation, approvals, and reporting
+    
+    ## Ownership Boundaries
+    - AFMS is the single source of truth for all monetary facts
+    - REMS cannot directly modify financial state
+    - All financial operations flow through these versioned APIs
+    
+    ## Security
+    - All endpoints require JWT authentication
+    - Commands require idempotency keys
+    - High-value operations require step-up authentication
+    - Events are signed with HMAC-SHA256
+  version: 1.0.0
+  contact:
+    name: UrbanHive Finance Team
+    email: finance-tech@urbanhive.co.ke
+  license:
+    name: Proprietary
+    
+servers:
+  - url: https://api.urbanhive.co.ke/afms/v1
+    description: Production
+  - url: https://staging-api.urbanhive.co.ke/afms/v1
+    description: Staging
+  - url: http://localhost:8001/afms/v1
+    description: Development
+
+tags:
+  - name: Commands
+    description: REMS-to-AFMS command operations
+  - name: Events
+    description: AFMS-to-REMS event subscriptions
+  - name: Reconciliation
+    description: Reconciliation and matching operations
+  - name: Periods
+    description: Period management and close operations
+  - name: Reports
+    description: Financial reporting endpoints
+
+paths:
+  # ============================================================================
+  # COMMANDS - REMS to AFMS
+  # ============================================================================
+  
+  /commands/create-deal-account:
+    post:
+      tags: [Commands]
+      summary: Create Deal Account
+      description: |
+        Request AFMS to create a customer account for a new deal.
+        Creates customer subledger account and opening entries.
+      operationId: createDealAccount
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDealAccountCommand'
+      responses:
+        '202':
+          description: Command accepted for processing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandAccepted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Duplicate command (idempotency key already processed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandResult'
+
+  /commands/request-payment-schedule:
+    post:
+      tags: [Commands]
+      summary: Request Payment Schedule
+      description: |
+        Request AFMS to generate a payment schedule for a deal.
+        Creates schedule lines, generates invoice, and emits PaymentScheduleActivated event.
+      operationId: requestPaymentSchedule
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestPaymentScheduleCommand'
+      responses:
+        '202':
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandAccepted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /commands/request-deposit-receipting:
+    post:
+      tags: [Commands]
+      summary: Request Deposit Receipting
+      description: |
+        Request AFMS to receipt a deposit payment received via payment gateway.
+        Matches to schedule line, posts receipt journal, and emits cleared confirmation.
+      operationId: requestDepositReceipting
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestDepositReceiptingCommand'
+      responses:
+        '202':
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandAccepted'
+
+  /commands/submit-payment-claim:
+    post:
+      tags: [Commands]
+      summary: Submit Payment Claim with Evidence
+      description: |
+        Submit a payment claim with evidence for manual reconciliation.
+        Queued for Finance approval workflow.
+      operationId: submitPaymentClaim
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitPaymentClaimCommand'
+      responses:
+        '202':
+          description: Claim submitted for review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandAccepted'
+
+  /commands/request-reschedule:
+    post:
+      tags: [Commands]
+      summary: Request Payment Reschedule
+      description: |
+        Request AFMS to reschedule remaining payments for a deal.
+        Versions current schedule, cancels remaining lines, creates new version.
+      operationId: requestReschedule
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestRescheduleCommand'
+      responses:
+        '202':
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandAccepted'
+
+  /commands/request-refund:
+    post:
+      tags: [Commands]
+      summary: Request Refund
+      description: |
+        Request AFMS to process a refund for a customer.
+        Requires approval workflow; high-value refunds need dual control.
+      operationId: requestRefund
+      security:
+        - BearerAuth: []
+        - StepUpAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestRefundCommand'
+      responses:
+        '202':
+          description: Refund request submitted for approval
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandAccepted'
+
+  /commands/request-write-off:
+    post:
+      tags: [Commands]
+      summary: Request Write-Off
+      description: |
+        Request AFMS to write off a bad debt.
+        Requires dual approval for amounts > KES 100,000.
+      operationId: requestWriteOff
+      security:
+        - BearerAuth: []
+        - StepUpAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestWriteOffCommand'
+      responses:
+        '202':
+          description: Write-off request submitted for approval
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandAccepted'
+
+  /commands/request-commission-calculation:
+    post:
+      tags: [Commands]
+      summary: Request Commission Calculation
+      description: |
+        Request AFMS to calculate commissions for a period.
+        Calculates from cleared collections, applies clawbacks, posts accruals.
+      operationId: requestCommissionCalculation
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestCommissionCalculationCommand'
+      responses:
+        '202':
+          description: Calculation started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandAccepted'
+
+  /commands/request-transfer-finance-check:
+    post:
+      tags: [Commands]
+      summary: Request Transfer Finance Check
+      description: |
+        Request AFMS to verify financial readiness for ownership transfer.
+        Checks all payments cleared, no balance, document pack complete.
+      operationId: requestTransferFinanceCheck
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestTransferFinanceCheckCommand'
+      responses:
+        '200':
+          description: Finance check result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferFinanceCheckResult'
+
+  # ============================================================================
+  # EVENT SUBSCRIPTIONS
+  # ============================================================================
+  
+  /events/subscriptions:
+    get:
+      tags: [Events]
+      summary: List Event Subscriptions
+      description: List all event subscriptions for the authenticated system
+      operationId: listEventSubscriptions
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: List of subscriptions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventSubscription'
+    
+    post:
+      tags: [Events]
+      summary: Create Event Subscription
+      description: Subscribe to AFMS events
+      operationId: createEventSubscription
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEventSubscription'
+      responses:
+        '201':
+          description: Subscription created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventSubscription'
+
+  # ============================================================================
+  # RECONCILIATION WORKBENCH
+  # ============================================================================
+  
+  /reconciliation/statement-lines:
+    get:
+      tags: [Reconciliation]
+      summary: List Statement Lines
+      description: List statement lines pending reconciliation
+      operationId: listStatementLines
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: cashbook_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, matched, exception, written_off]
+        - name: date_from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: List of statement lines
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementLineList'
+
+  /reconciliation/match-proposals/{statement_line_id}:
+    get:
+      tags: [Reconciliation]
+      summary: Get Match Proposals
+      description: Get proposed matches for a statement line
+      operationId: getMatchProposals
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: statement_line_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Match proposals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchProposal'
+
+  /reconciliation/apply-match:
+    post:
+      tags: [Reconciliation]
+      summary: Apply Match
+      description: Apply a proposed match to a statement line
+      operationId: applyMatch
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - statement_line_id
+                - candidate_id
+              properties:
+                statement_line_id:
+                  type: string
+                  format: uuid
+                candidate_id:
+                  type: string
+                  format: uuid
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Match applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchResult'
+
+  # ============================================================================
+  # PERIOD MANAGEMENT
+  # ============================================================================
+  
+  /periods:
+    get:
+      tags: [Periods]
+      summary: List Accounting Periods
+      operationId: listPeriods
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: fiscal_year
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [future, open, soft_close, hard_close]
+      responses:
+        '200':
+          description: List of periods
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountingPeriod'
+
+  /periods/{period_id}/soft-close:
+    post:
+      tags: [Periods]
+      summary: Initiate Soft Close
+      operationId: softClosePeriod
+      security:
+        - BearerAuth: []
+        - StepUpAuth: []
+      parameters:
+        - name: period_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Soft close initiated
+        '400':
+          description: Checklist not complete
+
+  /periods/{period_id}/hard-close:
+    post:
+      tags: [Periods]
+      summary: Hard Close Period
+      description: Requires dual approval
+      operationId: hardClosePeriod
+      security:
+        - BearerAuth: []
+        - StepUpAuth: []
+      parameters:
+        - name: period_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Hard close request submitted
+        '403':
+          description: Insufficient approval level
+
+  # ============================================================================
+  # REPORTS
+  # ============================================================================
+  
+  /reports/trial-balance:
+    get:
+      tags: [Reports]
+      summary: Generate Trial Balance
+      operationId: getTrialBalance
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: period
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+      responses:
+        '200':
+          description: Trial balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrialBalance'
+
+  /reports/aged-receivables:
+    get:
+      tags: [Reports]
+      summary: Generate Aged Receivables
+      operationId: getAgedReceivables
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: as_of_date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Aged receivables report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgedReceivables'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    StepUpAuth:
+      type: apiKey
+      in: header
+      name: X-StepUp-Token
+
+  schemas:
+    # ============================================================================
+    # COMMANDS
+    # ============================================================================
+    
+    CreateDealAccountCommand:
+      type: object
+      required:
+        - idempotency_key
+        - correlation_id
+        - deal_id
+        - customer_id
+        - total_price
+      properties:
+        idempotency_key:
+          type: string
+          format: uuid
+        correlation_id:
+          type: string
+          format: uuid
+        deal_id:
+          type: string
+          format: uuid
+        customer_id:
+          type: string
+          format: uuid
+        plot_id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        customer_name:
+          type: string
+        customer_email:
+          type: string
+          format: email
+        customer_phone:
+          type: string
+        total_price:
+          $ref: '#/components/schemas/Money'
+        deposit_amount:
+          $ref: '#/components/schemas/Money'
+        payment_terms:
+          type: string
+          enum: [cash, installment]
+        installment_months:
+          type: integer
+
+    RequestPaymentScheduleCommand:
+      type: object
+      required:
+        - idempotency_key
+        - deal_id
+        - total_amount
+      properties:
+        idempotency_key:
+          type: string
+          format: uuid
+        correlation_id:
+          type: string
+          format: uuid
+        deal_id:
+          type: string
+          format: uuid
+        customer_id:
+          type: string
+          format: uuid
+        total_amount:
+          $ref: '#/components/schemas/Money'
+        deposit_amount:
+          $ref: '#/components/schemas/Money'
+        deposit_due_date:
+          type: string
+          format: date
+        installment_count:
+          type: integer
+        installment_amount:
+          $ref: '#/components/schemas/Money'
+        first_installment_date:
+          type: string
+          format: date
+        grace_period_days:
+          type: integer
+          default: 7
+        penalty_rate:
+          type: number
+          format: decimal
+
+    RequestDepositReceiptingCommand:
+      type: object
+      required:
+        - idempotency_key
+        - deal_id
+        - provider_code
+        - provider_transaction_id
+        - transaction_amount
+      properties:
+        idempotency_key:
+          type: string
+          format: uuid
+        deal_id:
+          type: string
+          format: uuid
+        schedule_line_id:
+          type: string
+          format: uuid
+        provider_code:
+          type: string
+          enum: [mpesa, flutterwave, bank]
+        provider_transaction_id:
+          type: string
+        transaction_amount:
+          $ref: '#/components/schemas/Money'
+        transaction_fee:
+          $ref: '#/components/schemas/Money'
+        net_amount:
+          $ref: '#/components/schemas/Money'
+        payer_phone:
+          type: string
+        payer_name:
+          type: string
+        raw_payload_hash:
+          type: string
+
+    SubmitPaymentClaimCommand:
+      type: object
+      required:
+        - idempotency_key
+        - deal_id
+        - claimed_amount
+        - evidence_attachments
+      properties:
+        idempotency_key:
+          type: string
+          format: uuid
+        deal_id:
+          type: string
+          format: uuid
+        customer_id:
+          type: string
+          format: uuid
+        claimed_amount:
+          $ref: '#/components/schemas/Money'
+        payment_date:
+          type: string
+          format: date
+        payment_method:
+          type: string
+        transaction_reference:
+          type: string
+        evidence_attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentEvidence'
+
+    RequestRescheduleCommand:
+      type: object
+      required:
+        - idempotency_key
+        - deal_id
+        - reason_code
+      properties:
+        idempotency_key:
+          type: string
+          format: uuid
+        deal_id:
+          type: string
+          format: uuid
+        current_schedule_id:
+          type: string
+          format: uuid
+        reason_code:
+          type: string
+        reason_description:
+          type: string
+        new_installment_count:
+          type: integer
+        new_first_installment_date:
+          type: string
+          format: date
+
+    RequestRefundCommand:
+      type: object
+      required:
+        - idempotency_key
+        - deal_id
+        - refund_amount
+        - reason_code
+      properties:
+        idempotency_key:
+          type: string
+          format: uuid
+        deal_id:
+          type: string
+          format: uuid
+        customer_id:
+          type: string
+          format: uuid
+        refund_amount:
+          $ref: '#/components/schemas/Money'
+        refund_reason_code:
+          type: string
+        refund_reason_description:
+          type: string
+        payout_method:
+          type: string
+        payout_phone:
+          type: string
+
+    RequestWriteOffCommand:
+      type: object
+      required:
+        - idempotency_key
+        - deal_id
+        - write_off_amount
+        - reason_code
+      properties:
+        idempotency_key:
+          type: string
+          format: uuid
+        deal_id:
+          type: string
+          format: uuid
+        write_off_amount:
+          $ref: '#/components/schemas/Money'
+        write_off_reason_code:
+          type: string
+        write_off_reason_description:
+          type: string
+        collection_attempts:
+          type: integer
+
+    RequestCommissionCalculationCommand:
+      type: object
+      required:
+        - idempotency_key
+        - period_start
+        - period_end
+      properties:
+        idempotency_key:
+          type: string
+          format: uuid
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        employee_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        preview_only:
+          type: boolean
+          default: false
+
+    RequestTransferFinanceCheckCommand:
+      type: object
+      required:
+        - deal_id
+        - plot_id
+        - document_pack_id
+      properties:
+        deal_id:
+          type: string
+          format: uuid
+        plot_id:
+          type: string
+          format: uuid
+        customer_id:
+          type: string
+          format: uuid
+        document_pack_id:
+          type: string
+          format: uuid
+
+    # ============================================================================
+    # RESPONSES
+    # ============================================================================
+    
+    CommandAccepted:
+      type: object
+      properties:
+        command_id:
+          type: string
+          format: uuid
+        idempotency_key:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [accepted, processing]
+        correlation_id:
+          type: string
+        accepted_at:
+          type: string
+          format: date-time
+
+    CommandResult:
+      type: object
+      properties:
+        command_id:
+          type: string
+          format: uuid
+        idempotency_key:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [completed, failed]
+        result_data:
+          type: object
+        error_code:
+          type: string
+        error_message:
+          type: string
+
+    TransferFinanceCheckResult:
+      type: object
+      properties:
+        deal_id:
+          type: string
+          format: uuid
+        ready_for_transfer:
+          type: boolean
+        all_payments_cleared:
+          type: boolean
+        no_outstanding_balance:
+          type: boolean
+        document_pack_complete:
+          type: boolean
+        blocking_items:
+          type: array
+          items:
+            type: string
+
+    # ============================================================================
+    # COMMON SCHEMAS
+    # ============================================================================
+    
+    Money:
+      type: object
+      required:
+        - amount
+        - currency
+      properties:
+        amount:
+          type: string
+          format: decimal
+        currency:
+          type: string
+          default: KES
+
+    PaymentEvidence:
+      type: object
+      properties:
+        evidence_type:
+          type: string
+        file_reference:
+          type: string
+        file_hash:
+          type: string
+
+    EventSubscription:
+      type: object
+      properties:
+        subscription_id:
+          type: string
+          format: uuid
+        event_types:
+          type: array
+          items:
+            type: string
+        webhook_url:
+          type: string
+          format: uri
+        secret:
+          type: string
+
+    CreateEventSubscription:
+      type: object
+      required:
+        - event_types
+        - webhook_url
+      properties:
+        event_types:
+          type: array
+          items:
+            type: string
+            enum:
+              - PaymentScheduleActivated
+              - ReceiptPosted
+              - ClearedDepositConfirmed
+              - ClearedInstallmentConfirmed
+              - ClearedFinalPaymentConfirmed
+              - ArrearsStateChanged
+              - RefundPosted
+              - ReversalPosted
+              - CommissionAccrued
+              - CommissionPayable
+              - TransferFundsCleared
+              - PeriodClosed
+        webhook_url:
+          type: string
+          format: uri
+
+    StatementLineList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatementLine'
+        total:
+          type: integer
+        page:
+          type: integer
+
+    StatementLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        cashbook_id:
+          type: string
+          format: uuid
+        external_reference:
+          type: string
+        transaction_date:
+          type: string
+          format: date-time
+        amount:
+          type: string
+        status:
+          type: string
+
+    MatchProposal:
+      type: object
+      properties:
+        proposal_id:
+          type: string
+          format: uuid
+        statement_line_id:
+          type: string
+          format: uuid
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchCandidate'
+        best_match:
+          $ref: '#/components/schemas/MatchCandidate'
+
+    MatchCandidate:
+      type: object
+      properties:
+        candidate_id:
+          type: string
+        candidate_type:
+          type: string
+        match_score:
+          type: number
+        match_reasons:
+          type: array
+          items:
+            type: string
+        requires_approval:
+          type: boolean
+
+    MatchResult:
+      type: object
+      properties:
+        matched:
+          type: boolean
+        receipt_id:
+          type: string
+          format: uuid
+        journal_id:
+          type: string
+          format: uuid
+
+    AccountingPeriod:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        period_code:
+          type: string
+        status:
+          type: string
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+
+    TrialBalance:
+      type: object
+      properties:
+        period:
+          type: string
+        generated_at:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              account_code:
+                type: string
+              account_name:
+                type: string
+              debit:
+                type: string
+              credit:
+                type: string
+              balance:
+                type: string
+        total_debit:
+          type: string
+        total_credit:
+          type: string
+
+    AgedReceivables:
+      type: object
+      properties:
+        as_of_date:
+          type: string
+          format: date
+        summary:
+          type: object
+          properties:
+            current:
+              type: string
+            days_30:
+              type: string
+            days_60:
+              type: string
+            days_90:
+              type: string
+            days_120_plus:
+              type: string
+            total:
+              type: string
+        customers:
+          type: array
+          items:
+            type: object
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              details:
+                type: object
+    
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+
+
+
+
+
+
+
+
+

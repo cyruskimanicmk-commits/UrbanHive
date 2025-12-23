@@ -1,0 +1,318 @@
+# AFMS Finance - Matching Rules Configuration
+# Kenya Land Real Estate Platform - Payments and Reconciliation Capability
+#
+# This file defines the configurable matching rules for the reconciliation engine.
+# Version: 2024.12.1
+# Effective: 2024-12-01
+
+# ==============================================
+# MATCHING RULE SET
+# ==============================================
+version: "2024.12.1"
+name: "Kenya Land Sales Default Rules"
+description: |
+  Default matching rules for Kenya land sales platform.
+  Optimized for M-Pesa Paybill and bank transfers.
+  Supports all 47 counties with project-specific overrides.
+
+# ==============================================
+# GLOBAL THRESHOLDS
+# ==============================================
+thresholds:
+  # Minimum confidence for automatic matching (no human review)
+  auto_match_confidence: 0.85
+  
+  # Minimum confidence to create a proposal for review
+  review_required_confidence: 0.50
+  
+  # Below this confidence, transaction is marked as unmatched
+  reject_below_confidence: 0.20
+  
+  # Amount above which step-up authentication is required
+  high_value_step_up_kes: 500000
+
+# ==============================================
+# DEFAULT TOLERANCES
+# ==============================================
+tolerances:
+  # Percentage tolerance for amount matching
+  amount_percent: 1.0
+  
+  # Absolute tolerance in KES
+  amount_absolute: 100
+  
+  # Days before/after due date to consider
+  date_window_days: 3
+
+# ==============================================
+# MATCHING RULES
+# ==============================================
+rules:
+  # Rule 1: Exact Reference Match
+  # Highest confidence - payment reference exactly matches schedule line
+  - name: exact_reference
+    priority: 1
+    weight: 100
+    match_type: exact_reference
+    description: "Payment reference exactly matches schedule line reference"
+    conditions:
+      reference_match: exact
+      reference_format: "^[A-Z]{3}-D\\d{4}-L\\d{2}-[A-Z]\\d$"
+    auto_match: true
+    requires_review: false
+    requires_approval: false
+    confidence_boost: 0.50
+    
+  # Rule 2: Reference in Narrative
+  # Reference found within M-Pesa or bank narrative
+  - name: reference_in_narrative
+    priority: 2
+    weight: 80
+    match_type: substring_reference
+    description: "Payment reference found in transaction narrative"
+    conditions:
+      reference_match: substring
+      search_fields:
+        - narrative
+        - payment_reference
+        - payer_account
+    auto_match: true
+    requires_review: false
+    requires_approval: false
+    confidence_boost: 0.30
+    
+  # Rule 3: Phone + Amount Match
+  # Payer phone matches customer phone with amount within tolerance
+  - name: phone_and_amount
+    priority: 3
+    weight: 70
+    match_type: phone_amount
+    description: "Payer phone matches party phone with amount tolerance"
+    conditions:
+      phone_match: true
+      amount_tolerance_percent: 1.0
+      phone_fields:
+        - payer_phone
+        - payer_phone_hash
+    auto_match: false
+    requires_review: true
+    requires_approval: false
+    confidence_boost: 0.10
+    
+  # Rule 4: Amount + Date Only
+  # Exact amount with due date within window
+  - name: amount_and_date
+    priority: 4
+    weight: 40
+    match_type: amount_only
+    description: "Exact amount match within date window"
+    conditions:
+      amount_exact: true
+      date_within_window: true
+      no_other_matches: true
+    auto_match: false
+    requires_review: true
+    requires_approval: false
+    confidence_boost: 0.00
+    
+  # Rule 5: Partial Payment
+  # Amount less than due - requires approval
+  - name: partial_payment
+    priority: 5
+    weight: 50
+    match_type: partial_payment
+    description: "Payment amount less than schedule line amount"
+    conditions:
+      amount_less_than_due: true
+      reference_match: any
+      minimum_percentage: 10  # At least 10% of due amount
+    auto_match: false
+    requires_review: true
+    requires_approval: true
+    approval_reason_required: true
+    confidence_boost: -0.20
+    
+  # Rule 6: Overpayment
+  # Amount exceeds due - requires approval
+  - name: overpayment
+    priority: 6
+    weight: 50
+    match_type: overpayment
+    description: "Payment amount exceeds schedule line amount"
+    conditions:
+      amount_greater_than_due: true
+      maximum_overpayment_percent: 200  # Max 2x the due amount
+    auto_match: false
+    requires_review: true
+    requires_approval: true
+    approval_reason_required: true
+    overpayment_options:
+      - credit_balance
+      - allocate_next
+      - refund_pending
+    confidence_boost: -0.20
+    
+  # Rule 7: Claim Match
+  # Manual claim from REMS staff matched to transaction
+  - name: claim_match
+    priority: 7
+    weight: 60
+    match_type: manual_claim
+    description: "Payment claim matched by Finance staff"
+    conditions:
+      claim_evidence_required: true
+      claim_status: submitted
+    auto_match: false
+    requires_review: true
+    requires_approval: false
+    confidence_boost: 0.40
+
+# ==============================================
+# PROJECT-SPECIFIC OVERRIDES
+# ==============================================
+project_overrides:
+  # Machakos Matatuu - Higher tolerance for rural area
+  machakos_matatuu:
+    project_id: null  # Set actual UUID in database
+    project_code: "MKS"
+    county_code: "016"
+    tolerances:
+      amount_percent: 2.0
+      amount_absolute: 200
+      date_window_days: 5
+    notes: "Higher tolerance for rural Machakos customers"
+    
+  # Kiambu Juja Farm - Stricter due to high volume
+  kiambu_juja:
+    project_id: null
+    project_code: "KMB"
+    county_code: "022"
+    tolerances:
+      amount_percent: 0.5
+      amount_absolute: 50
+      date_window_days: 2
+    notes: "Stricter matching for high-volume Kiambu project"
+    
+  # Nakuru - Standard tolerances
+  nakuru_land:
+    project_id: null
+    project_code: "NKR"
+    county_code: "032"
+    tolerances:
+      amount_percent: 1.0
+      amount_absolute: 100
+      date_window_days: 3
+    notes: "Standard tolerances for Nakuru"
+    
+  # Nairobi - Metro area, tight tolerances
+  nairobi_metro:
+    project_id: null
+    project_code: "NRB"
+    county_code: "047"
+    tolerances:
+      amount_percent: 0.5
+      amount_absolute: 50
+      date_window_days: 2
+    notes: "Urban Nairobi, expect exact matches"
+
+# ==============================================
+# PROVIDER-SPECIFIC SETTINGS
+# ==============================================
+provider_settings:
+  mpesa:
+    reference_extraction_patterns:
+      - "^([A-Z]{3}-D\\d{4}-L\\d{2}-[A-Z]\\d)$"  # Exact format
+      - "([A-Z]{3}D\\d{4}L\\d{2}[A-Z]\\d)"  # Without dashes
+      - "([A-Z]{3}-D\\d{4})"  # Partial (project + deal only)
+    phone_format: "^254\\d{9}$"
+    trusted_source: true
+    auto_match_boost: 0.05
+    
+  mpesa_paybill:
+    reference_extraction_patterns:
+      - "^([A-Z]{3}-D\\d{4}-L\\d{2}-[A-Z]\\d)$"
+      - "([A-Z]{3}D\\d{4}L\\d{2}[A-Z]\\d)"
+    phone_format: "^254\\d{9}$"
+    trusted_source: true
+    auto_match_boost: 0.05
+    
+  kcb:
+    reference_extraction_patterns:
+      - "REF[:\\s]*([A-Z]{3}-D\\d{4}-L\\d{2}-[A-Z]\\d)"
+      - "([A-Z]{3}-D\\d{4}-L\\d{2}-[A-Z]\\d)"
+    trusted_source: true
+    auto_match_boost: 0.00
+    
+  equity:
+    reference_extraction_patterns:
+      - "([A-Z]{3}-D\\d{4}-L\\d{2}-[A-Z]\\d)"
+      - "REFERENCE[:\\s]*([A-Z0-9-]+)"
+    trusted_source: true
+    auto_match_boost: 0.00
+    
+  bank_import:
+    reference_extraction_patterns:
+      - "([A-Z]{3}-D\\d{4}-L\\d{2}-[A-Z]\\d)"
+    trusted_source: false  # Requires more verification
+    auto_match_boost: -0.10
+
+# ==============================================
+# GAMING RESISTANCE
+# ==============================================
+gaming_resistance:
+  # Prevent same transaction from being matched multiple times
+  duplicate_detection:
+    enabled: true
+    check_fields:
+      - provider_tx_id
+      - payer_phone_hash
+      - amount
+      - occurred_at
+    window_hours: 24
+    
+  # Prevent rapid-fire claim submissions
+  claim_rate_limiting:
+    enabled: true
+    max_claims_per_user_per_day: 50
+    max_claims_per_deal_per_day: 5
+    
+  # Suspicious pattern detection
+  anomaly_flags:
+    - name: "same_phone_multiple_deals"
+      description: "Same phone paying for multiple different deals"
+      threshold: 3
+      action: "flag_for_review"
+      
+    - name: "round_number_payments"
+      description: "Suspiciously round payment amounts"
+      pattern: "amount % 10000 == 0"
+      action: "log_only"
+
+# ==============================================
+# SCHEDULED UPDATES
+# ==============================================
+scheduled_updates:
+  # Mark overdue lines daily
+  mark_overdue:
+    schedule: "0 1 * * *"  # Daily at 1 AM
+    action: "update_overdue_status"
+    
+  # Recalculate arrears weekly
+  calculate_arrears:
+    schedule: "0 2 * * 0"  # Sunday at 2 AM
+    action: "recalculate_arrears"
+    
+  # Cleanup old proposals monthly
+  cleanup_proposals:
+    schedule: "0 3 1 * *"  # 1st of month at 3 AM
+    action: "archive_old_proposals"
+    retention_days: 90
+
+
+
+
+
+
+
+
+

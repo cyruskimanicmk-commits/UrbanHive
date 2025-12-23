@@ -65,18 +65,44 @@ docker-compose exec web python manage.py createsuperuser
 
 ## 📁 Project Structure
 
+The project is organized into three cohesive modules for better maintainability and scalability:
+
 ```
-marketing_site/
-├── accounts/          # User authentication & management
-├── leads/             # Lead capture & CRM sync
-├── consent/           # Consent tracking & GDPR compliance
-├── analytics/         # Event tracking & analytics forwarding
-├── dashboard/         # KPI dashboard & real-time updates
-├── ab_testing/        # A/B testing framework
-├── marketing_tags/    # Marketing tag management
-├── api_validation/    # API contract validation
-├── monitoring/        # Prometheus metrics
-└── graphql_schema/    # GraphQL API schema
+UrbanHive/
+├── website/                    # Website & Marketing Module
+│   ├── marketing_site/        # Main Django project configuration
+│   ├── frontend/              # Frontend components
+│   ├── website_sdk/           # Website SDK
+│   └── frontend_examples/     # Frontend examples
+├── real_estate/               # Real Estate Management System
+│   ├── properties/            # Property listings and inventory
+│   ├── listings/              # Listing management
+│   ├── leads/                 # Lead capture & CRM sync
+│   ├── sales/                 # Sales and booking management
+│   ├── dashboard/             # KPI dashboard & real-time updates
+│   ├── ab_testing/            # A/B testing framework
+│   ├── employee_productivity/ # Employee productivity tools
+│   ├── marketing/             # Marketing campaign management
+│   └── desktop_app/           # Desktop application components
+├── accounting/                # Accounting & Financial Management System
+│   ├── finance/               # Financial management
+│   ├── analytics/             # Event tracking & analytics forwarding
+│   ├── consent/               # Consent tracking & GDPR compliance
+│   ├── audit/                 # Audit logging
+│   └── compliance/            # Compliance and governance management
+├── core/                      # Shared Core Business Logic
+├── integration_layer/         # Integration Layer
+├── api_validation/            # API contract validation
+├── shared_audit/              # Shared audit components
+├── shared_rbac/               # Shared RBAC components
+├── graphql_schema/            # GraphQL API schema
+├── monitoring/                # Prometheus metrics
+├── accounts/                  # User authentication & management
+├── ai_integration/            # AI integration services
+├── marketing_tags/            # Marketing tag management
+├── scripts/                   # Utility scripts
+├── tests/                     # Test suite
+└── [infrastructure files]     # Docker, CI/CD, documentation
 ```
 
 ## 🛠️ Technology Stack
@@ -97,6 +123,7 @@ marketing_site/
 ### Architecture & Setup
 
 - [**Complete Architecture Guide**](./MARKETING_BACKEND_ARCHITECTURE.md) - Comprehensive system overview
+- [**Security & Privacy Requirements (AFMS + REMS)**](./SECURITY_REQUIREMENTS.md) - Testable controls and acceptance criteria
 - [**Docker Setup**](./DOCKER_SETUP.md) - Container deployment guide
 - [**Environment Variables**](./ENV_VARIABLES.md) - Configuration reference
 
@@ -239,6 +266,15 @@ GET /metrics/                   # Prometheus metrics
 - PII hashing
 - Audit logging
 - HTTPS enforcement (production)
+
+### MFA, Step-Up, and Device Posture (Client Guide)
+- Enroll TOTP:  
+  1) POST `/accounts/mfa/enroll/start/` (auth) → get `secret` + `provisioning_uri`; render QR and show secret.  
+  2) User scans/enters in authenticator.  
+  3) POST `/accounts/mfa/enroll/confirm/` with `totp_code` to enable MFA.
+- Login: send `X-Device-ID` header; if MFA enabled include `totp_code` in body.
+- Step-up for sensitive routes: POST `/accounts/step-up/verify/` with `totp_code` → receive `step_up_token`; send header `X-Step-Up-Token: <step_up_token>` on protected calls.
+- Device posture (finance endpoints): POST `/accounts/device/posture/` with `device_trust="trusted"` and `attestation_sig`, header `X-Device-ID`; on success use headers `X-Device-Trust-Token: <token>` and `X-Device-Trust: trusted` on finance-protected routes.
 
 ## 🤝 Contributing
 

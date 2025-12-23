@@ -1,0 +1,84 @@
+openapi: 3.0.3
+info:
+  title: Governance Extensions
+  version: "1.0.0"
+paths:
+  /projects/{id}/closure-pack/start:
+    post:
+      summary: Start closure pack
+      responses:
+        "201":
+          description: started
+  /closure-packs/{id}/tasks/{task_id}:
+    post:
+      summary: Complete closure task
+      responses:
+        "200":
+          description: updated
+  /closure-packs/{id}/approvals:
+    post:
+      summary: Request approval
+      responses:
+        "200":
+          description: requested
+  /closure-packs/{id}/approvals/{approval_id}:
+    post:
+      summary: Approve or reject
+      responses:
+        "200":
+          description: decided
+  /projects/{id}/state:
+    post:
+      summary: Transition project state
+      responses:
+        "200":
+          description: transitioned
+  /listings/archived:
+    get:
+      summary: Query archived listings
+      responses:
+        "200":
+          description: ok
+  /post-close/corrections:
+    post:
+      summary: Post close correction workflow
+      responses:
+        "202":
+          description: accepted
+  /iam/staff:
+    post:
+      summary: Create user (joiner)
+      responses:
+        "201":
+          description: created
+  /iam/staff/{id}/role:
+    post:
+      summary: Update role/scope (mover)
+      responses:
+        "200":
+          description: updated
+  /iam/staff/{id}/disable:
+    post:
+      summary: Disable user (leaver)
+      responses:
+        "200":
+          description: disabled
+  /iam/tokens/revoke:
+    post:
+      summary: Revoke tokens
+      responses:
+        "200":
+          description: revoked
+  /iam/secrets/rotate:
+    post:
+      summary: Rotate shared secret
+      responses:
+        "202":
+          description: rotation started
+  /ownership/reassign:
+    post:
+      summary: Ownership handover
+      responses:
+        "200":
+          description: reassigned
+components: {}

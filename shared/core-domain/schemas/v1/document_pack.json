@@ -1,0 +1,19 @@
+{
+  "$id": "https://urbanhive.internal/schemas/v1/document_pack.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DocumentPack",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "entity_type": { "type": "string" },
+    "entity_id": { "type": "string", "format": "uuid" },
+    "pack_type": { "type": "string" },
+    "status": { "type": "string", "enum": ["draft", "submitted", "approved", "rejected"] },
+    "documents": { "type": "array", "items": { "type": "object" } },
+    "checklist_items": { "type": "array", "items": { "type": "object" } },
+    "submitted_at": { "type": "string", "format": "date-time" },
+    "approved_at": { "type": "string", "format": "date-time" },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "required": ["id", "entity_type", "entity_id", "pack_type", "status", "created_at"]
+}

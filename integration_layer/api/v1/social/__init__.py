@@ -1,3 +1,0 @@
-# Social publishing API endpoints
-
-

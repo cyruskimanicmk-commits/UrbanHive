@@ -1,0 +1,51 @@
+# API Gateway Routing (example)
+
+services:
+  website-public:
+    host: website
+    paths:
+      - /api/v1/public/
+    auth: none
+    rate_limit: public-low
+  website-portal:
+    host: website
+    paths:
+      - /api/v1/portal/
+    auth: portal-session
+    rate_limit: portal
+  rems:
+    host: rems
+    paths:
+      - /api/v1/rems/
+    auth: service-jwt
+    rate_limit: internal
+  afms:
+    host: afms
+    paths:
+      - /api/v1/finance/
+    auth: service-jwt
+    rate_limit: high-risk
+    dual_control: true
+  events:
+    host: integration-layer
+    paths:
+      - /api/v1/events/
+    auth: service-jwt
+    rate_limit: internal
+
+security:
+  service_jwt_issuer: ${SHARED_JWT_ISSUER}
+  service_jwt_audience: integration-layer
+  mTLS: optional
+
+legacy_proxies:
+  - from: /api/v1/legacy/listings
+    to:   /api/v1/rems/listings
+    expires: 2025-12-31
+  - from: /api/v1/legacy/finance
+    to:   /api/v1/finance
+    expires: 2025-12-31
+
+observability:
+  tracing: otlp
+  metrics: prometheus

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 80" role="img" aria-labelledby="title desc">
+  <title id="title">UrbanHive Wordmark</title>
+  <desc id="desc">Wordmark for UrbanHive without mark</desc>
+  <rect width="260" height="80" rx="12" fill="#0B1224"/>
+  <text x="24" y="46" fill="#F8FAFC" font-family="'Segoe UI', 'Inter', system-ui" font-size="30" font-weight="700" letter-spacing="1.1">UrbanHive</text>
+  <text x="24" y="62" fill="#CBD5E1" font-family="'Segoe UI', 'Inter', system-ui" font-size="13" font-weight="500" letter-spacing="0.6">Unified Platform</text>
+</svg>

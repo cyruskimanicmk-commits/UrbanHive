@@ -214,28 +214,38 @@ Example supervisor configuration (`/etc/supervisor/conf.d/celery.conf`):
 
 ```ini
 [program:celery_worker]
-command=/path/to/venv/bin/celery -A marketing_site worker --loglevel=info
-directory=/path/to/project
-user=www-data
+command=C:\path\to\venv\Scripts\celery.exe -A marketing_site worker --loglevel=info
+directory=C:\path\to\project
 autostart=true
 autorestart=true
 redirect_stderr=true
-stdout_logfile=/var/log/celery/worker.log
+stdout_logfile=C:\logs\celery\worker.log
 
 [program:celery_beat]
-command=/path/to/venv/bin/celery -A marketing_site beat --loglevel=info
-directory=/path/to/project
-user=www-data
+command=C:\path\to\venv\Scripts\celery.exe -A marketing_site beat --loglevel=info
+directory=C:\path\to\project
 autostart=true
 autorestart=true
 redirect_stderr=true
-stdout_logfile=/var/log/celery/beat.log
+stdout_logfile=C:\logs\celery\beat.log
 ```
 
 ### Using Systemd
 
 Create `/etc/systemd/system/celery-beat.service`:
 
+**Windows Service (NSSM - Non-Sucking Service Manager):**
+
+```ini
+# Install NSSM: https://nssm.cc/download
+# Create service:
+nssm install CeleryBeat "C:\path\to\venv\Scripts\celery.exe" "-A marketing_site beat --loglevel=info"
+nssm set CeleryBeat AppDirectory "C:\path\to\project"
+nssm set CeleryBeat DisplayName "Celery Beat Service"
+nssm start CeleryBeat
+```
+
+**Linux Systemd (Alternative):**
 ```ini
 [Unit]
 Description=Celery Beat Service
@@ -246,6 +256,7 @@ Type=simple
 User=www-data
 WorkingDirectory=/path/to/project
 ExecStart=/path/to/venv/bin/celery -A marketing_site beat --loglevel=info
+# Note: On Windows, use: venv\Scripts\celery.exe instead of venv/bin/celery
 Restart=always
 
 [Install]

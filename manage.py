@@ -2,11 +2,21 @@
 """Django's command-line utility for administrative tasks."""
 import os
 import sys
+from pathlib import Path
 
 
 def main():
     """Run administrative tasks."""
-    # Use environment variable to determine settings module, default to development
+    # Ensure module packages (website, rems, afms) are importable after relocation under /modules
+    # NOTE: integration-layer/service is NOT added to avoid conflicts with modules/rems/core
+    project_root = Path(__file__).resolve().parent
+    modules_root = project_root / "modules"
+    sys.path.insert(0, str(modules_root / "website"))
+    sys.path.insert(0, str(modules_root / "rems"))
+    sys.path.insert(0, str(modules_root / "afms"))
+    # integration-layer/service is NOT added - it's a separate Django project
+
+    # Default to website settings; override with DJANGO_SETTINGS_MODULE per module
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "marketing_site.settings")
     try:
         from django.core.management import execute_from_command_line

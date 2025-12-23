@@ -1,0 +1,651 @@
+openapi: 3.0.3
+info:
+  title: UrbanHive Marketing API
+  description: Meta connector API for Facebook/Instagram marketing operations
+  version: 1.0.0
+  contact:
+    name: UrbanHive Development Team
+
+servers:
+  - url: https://api.urbanhive.com/v1
+    description: Production server
+  - url: https://staging.api.urbanhive.com/v1
+    description: Staging server
+
+security:
+  - bearerAuth: []
+
+paths:
+  /marketing/jobs/:
+    get:
+      summary: List marketing jobs
+      parameters:
+        - name: job_type
+          in: query
+          schema:
+            type: string
+            enum: [CAMPAIGN_CREATE, AD_SET_CREATE, AD_CREATE, CREATIVE_UPDATE, CAMPAIGN_UPDATE, AD_SET_UPDATE, AD_UPDATE, CAMPAIGN_PAUSE, AD_SET_PAUSE, AD_PAUSE, CAMPAIGN_RESUME, AD_SET_RESUME, AD_RESUME, CAMPAIGN_DELETE, AD_SET_DELETE, AD_DELETE, INSIGHTS_PULL, INSTAGRAM_POST, INSTAGRAM_STORY, INSTAGRAM_REEL]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [DRAFT, REVIEW, APPROVED, EXECUTED, FAILED, ROLLED_BACK, CANCELLED]
+      responses:
+        '200':
+          description: List of marketing jobs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MarketingJob'
+    post:
+      summary: Create marketing job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketingJobCreate'
+      responses:
+        '201':
+          description: Job created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketingJob'
+
+  /marketing/jobs/{id}/:
+    get:
+      summary: Get marketing job details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Job details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketingJob'
+    put:
+      summary: Update marketing job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketingJobUpdate'
+      responses:
+        '200':
+          description: Job updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketingJob'
+
+  /marketing/jobs/{id}/submit_for_review/:
+    post:
+      summary: Submit job for review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobSubmission'
+      responses:
+        '200':
+          description: Job submitted for review
+
+  /marketing/jobs/{id}/approve/:
+    post:
+      summary: Approve job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobApproval'
+      responses:
+        '200':
+          description: Job approved
+
+  /marketing/jobs/{id}/reject/:
+    post:
+      summary: Reject job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobRejection'
+      responses:
+        '200':
+          description: Job rejected
+
+  /marketing/jobs/{id}/execute/:
+    post:
+      summary: Execute approved job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Job execution started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  task_id:
+                    type: string
+
+  /marketing/jobs/{id}/pause/:
+    post:
+      summary: Pause running job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pause job created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  pause_job_id:
+                    type: string
+
+  /marketing/jobs/{id}/resume/:
+    post:
+      summary: Resume paused job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Resume job created
+
+  /marketing/jobs/{id}/cancel/:
+    post:
+      summary: Cancel job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Job cancelled
+
+  /marketing/assets/:
+    get:
+      summary: List connected assets
+      responses:
+        '200':
+          description: List of assets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MarketingAsset'
+    post:
+      summary: Connect Meta asset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetConnection'
+      responses:
+        '200':
+          description: Asset connected
+
+  /marketing/tokens/:
+    get:
+      summary: List token registries
+      responses:
+        '200':
+          description: List of tokens
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MetaToken'
+
+  /marketing/tokens/validate_token/:
+    post:
+      summary: Validate token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenValidation'
+      responses:
+        '200':
+          description: Token validation result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  vault_key_id:
+                    type: string
+                  is_valid:
+                    type: boolean
+                  expires_at:
+                    type: string
+                    format: date-time
+
+  /marketing/tokens/rotate_token/:
+    post:
+      summary: Rotate token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRotation'
+      responses:
+        '200':
+          description: Token rotated
+
+  /marketing/tokens/revoke_token/:
+    post:
+      summary: Revoke token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRevocation'
+      responses:
+        '200':
+          description: Token revoked
+
+  /marketing/insights/:
+    get:
+      summary: Pull campaign insights
+      parameters:
+        - name: campaign_id
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          description: Campaign insights
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+
+  /marketing/conversions/upload/:
+    post:
+      summary: Upload conversion events
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConversionUpload'
+      responses:
+        '200':
+          description: Upload initiated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  batch_id:
+                    type: string
+                  task_id:
+                    type: string
+
+  /marketing/conversions/status/:
+    get:
+      summary: Check upload status
+      parameters:
+        - name: batch_id
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Upload status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversionUploadBatch'
+
+components:
+  schemas:
+    MarketingJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        job_id:
+          type: string
+        job_type:
+          type: string
+          enum: [CAMPAIGN_CREATE, AD_SET_CREATE, AD_CREATE, CREATIVE_UPDATE, CAMPAIGN_UPDATE, AD_SET_UPDATE, AD_UPDATE, CAMPAIGN_PAUSE, AD_SET_PAUSE, AD_PAUSE, CAMPAIGN_RESUME, AD_SET_RESUME, AD_RESUME, CAMPAIGN_DELETE, AD_SET_DELETE, AD_DELETE, INSIGHTS_PULL, INSTAGRAM_POST, INSTAGRAM_STORY, INSTAGRAM_REEL]
+        status:
+          type: string
+          enum: [DRAFT, REVIEW, APPROVED, EXECUTED, FAILED, ROLLED_BACK, CANCELLED]
+        job_data:
+          type: object
+        human_summary:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+          format: uuid
+        executed_at:
+          type: string
+          format: date-time
+          nullable: true
+        executed_by:
+          type: string
+          format: uuid
+          nullable: true
+        meta_campaign_id:
+          type: string
+          nullable: true
+        meta_ad_set_id:
+          type: string
+          nullable: true
+        meta_ad_id:
+          type: string
+          nullable: true
+        meta_creative_id:
+          type: string
+          nullable: true
+        correlation_id:
+          type: string
+          format: uuid
+        request_id:
+          type: string
+          nullable: true
+        listing_id:
+          type: string
+          format: uuid
+          nullable: true
+        lead_id:
+          type: string
+          format: uuid
+          nullable: true
+        project_id:
+          type: string
+          format: uuid
+          nullable: true
+        county_scope:
+          type: string
+          nullable: true
+
+    MarketingJobCreate:
+      type: object
+      required:
+        - job_type
+        - job_data
+        - human_summary
+      properties:
+        job_type:
+          type: string
+        job_data:
+          type: object
+        human_summary:
+          type: string
+        listing_id:
+          type: string
+          format: uuid
+        lead_id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        county_scope:
+          type: string
+
+    MarketingJobUpdate:
+      type: object
+      properties:
+        job_data:
+          type: object
+        human_summary:
+          type: string
+
+    JobSubmission:
+      type: object
+      properties:
+        comments:
+          type: string
+
+    JobApproval:
+      type: object
+      required:
+        - comments
+      properties:
+        comments:
+          type: string
+
+    JobRejection:
+      type: object
+      required:
+        - comments
+      properties:
+        comments:
+          type: string
+
+    MarketingAsset:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        business_portfolio_id:
+          type: string
+        asset_type:
+          type: string
+          enum: [AD_ACCOUNT, PAGE, INSTAGRAM_ACCOUNT, PIXEL, DATASET]
+        asset_id:
+          type: string
+        asset_name:
+          type: string
+        is_active:
+          type: boolean
+        metadata:
+          type: object
+        created_at:
+          type: string
+          format: date-time
+
+    AssetConnection:
+      type: object
+      required:
+        - business_portfolio_id
+        - asset_type
+        - asset_id
+        - asset_name
+      properties:
+        business_portfolio_id:
+          type: string
+        asset_type:
+          type: string
+          enum: [AD_ACCOUNT, PAGE, INSTAGRAM_ACCOUNT, PIXEL, DATASET]
+        asset_id:
+          type: string
+        asset_name:
+          type: string
+        metadata:
+          type: object
+
+    MetaToken:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        vault_key_id:
+          type: string
+        token_type:
+          type: string
+          enum: [SYSTEM_USER, USER_ACCESS]
+        business_portfolio_id:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        scopes:
+          type: array
+          items:
+            type: string
+        is_active:
+          type: boolean
+        metadata:
+          type: object
+        created_at:
+          type: string
+          format: date-time
+
+    TokenValidation:
+      type: object
+      required:
+        - vault_key_id
+      properties:
+        vault_key_id:
+          type: string
+
+    TokenRotation:
+      type: object
+      required:
+        - vault_key_id
+        - new_token
+      properties:
+        vault_key_id:
+          type: string
+        new_token:
+          type: string
+        approval_code:
+          type: string
+
+    TokenRevocation:
+      type: object
+      required:
+        - vault_key_id
+      properties:
+        vault_key_id:
+          type: string
+
+    ConversionUpload:
+      type: object
+      required:
+        - dataset_id
+        - events
+      properties:
+        dataset_id:
+          type: string
+        events:
+          type: array
+          items:
+            type: object
+          minItems: 1
+
+    ConversionUploadBatch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        batch_id:
+          type: string
+        dataset_id:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, UPLOADED, FAILED, PARTIAL]
+        total_events:
+          type: integer
+        uploaded_events:
+          type: integer
+        failed_events:
+          type: integer
+        upload_started_at:
+          type: string
+          format: date-time
+          nullable: true
+        upload_completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        error_details:
+          type: object
+        created_at:
+          type: string
+          format: date-time
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,0 +1,19 @@
+{
+  "$id": "https://urbanhive.internal/schemas/v1/task.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Task",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "process_type": { "type": "string" },
+    "process_id": { "type": "string", "format": "uuid" },
+    "task_type": { "type": "string" },
+    "assigned_to": { "type": "string", "format": "uuid" },
+    "status": { "type": "string", "enum": ["pending", "in_progress", "completed"] },
+    "due_date": { "type": "string", "format": "date" },
+    "completed_at": { "type": "string", "format": "date-time" },
+    "checklist_items": { "type": "array", "items": { "type": "object" } },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "required": ["id", "process_type", "process_id", "task_type", "status", "created_at"]
+}

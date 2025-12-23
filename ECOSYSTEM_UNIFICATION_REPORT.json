@@ -1,0 +1,139 @@
+{
+  "timestamp": "1766489262.297226",
+  "verifications": [
+    {
+      "name": "File shared.core",
+      "success": true,
+      "message": "Found at shared/core/__init__.py"
+    },
+    {
+      "name": "File shared.core.service_registry",
+      "success": true,
+      "message": "Found at shared/core/service_registry.py"
+    },
+    {
+      "name": "File shared.core.unified_config",
+      "success": true,
+      "message": "Found at shared/core/unified_config.py"
+    },
+    {
+      "name": "File shared.core.unified_responses",
+      "success": true,
+      "message": "Found at shared/core/unified_responses.py"
+    },
+    {
+      "name": "File shared.core.unified_exceptions",
+      "success": true,
+      "message": "Found at shared/core/unified_exceptions.py"
+    },
+    {
+      "name": "File shared.core.unified_middleware",
+      "success": true,
+      "message": "Found at shared/core/unified_middleware.py"
+    },
+    {
+      "name": "File shared.core.unified_urls",
+      "success": true,
+      "message": "Found at shared/core/unified_urls.py"
+    },
+    {
+      "name": "File shared.monitoring",
+      "success": true,
+      "message": "Found at shared/monitoring/__init__.py"
+    },
+    {
+      "name": "File shared_rbac",
+      "success": true,
+      "message": "Found at shared_rbac/__init__.py"
+    },
+    {
+      "name": "File shared_audit",
+      "success": true,
+      "message": "Found at shared_audit/__init__.py"
+    },
+    {
+      "name": "Website settings",
+      "success": true,
+      "message": "All checks passed"
+    },
+    {
+      "name": "REMS settings",
+      "success": true,
+      "message": "All checks passed"
+    },
+    {
+      "name": "AFMS settings",
+      "success": true,
+      "message": "All checks passed"
+    },
+    {
+      "name": "Integration Layer settings",
+      "success": true,
+      "message": "All checks passed"
+    },
+    {
+      "name": "Website URLs",
+      "success": true,
+      "message": "All checks passed"
+    },
+    {
+      "name": "REMS URLs",
+      "success": true,
+      "message": "All checks passed"
+    },
+    {
+      "name": "AFMS URLs",
+      "success": true,
+      "message": "All checks passed"
+    },
+    {
+      "name": "Integration Layer URLs",
+      "success": true,
+      "message": "All checks passed"
+    },
+    {
+      "name": "Service Registry",
+      "success": true,
+      "message": "All components present"
+    },
+    {
+      "name": "Service Registry Initialization",
+      "success": true,
+      "message": "Initialized in apps.py"
+    },
+    {
+      "name": "API Gateway",
+      "success": true,
+      "message": "All components present"
+    },
+    {
+      "name": "Gateway in URLs",
+      "success": true,
+      "message": "Included in URLs"
+    },
+    {
+      "name": "Docker Compose",
+      "success": true,
+      "message": "All configured"
+    },
+    {
+      "name": "Unified Responses",
+      "success": true,
+      "message": "All functions present"
+    },
+    {
+      "name": "Unified Exceptions",
+      "success": true,
+      "message": "All exceptions present"
+    }
+  ],
+  "issues": [],
+  "fixes_applied": [],
+  "summary": {
+    "total_verifications": 25,
+    "passed": 25,
+    "failed": 0,
+    "issues_count": 0,
+    "fixes_count": 0
+  }
+}

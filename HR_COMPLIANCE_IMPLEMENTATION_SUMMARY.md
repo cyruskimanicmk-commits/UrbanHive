@@ -118,6 +118,28 @@ Statutory Remittance Tracking
 
 ---
 
+## Departmental Joiner/Mover/Leaver Controls
+
+The mandated Kenya real-estate departments are now embedded into the IAM workflow so every staff lifecycle event (joiner, mover, leaver) inherits consistent scopes, approval owners, and asset handoffs.
+
+| Lifecycle Stage | Department Ownership | Key Responsibilities |
+| --- | --- | --- |
+| **Joiner** | Human Resources (primary), Information Technology & Security, Executive & Strategy | HR creates the employee record and contracts, IT provisions department-based RBAC scopes (`department:<slug>`), Executive office approves senior hires. |
+| **Mover** | Human Resources, Department Head (varies), RBAC Governance (IT & Security) | HR raises mover request, receiving department head confirms access and training, IT updates scopes/roles and triggers department-specific onboarding checklist (e.g., Sales CRM access, Finance journals). |
+| **Leaver** | Human Resources, Information Technology & Security, Risk/Internal Controls & Audit | HR initiates termination, IT revokes RBAC scopes and device access, Risk/Audit validates asset recovery and approvals, Customer Service or Sales reassigns portfolios as applicable. |
+
+### Department-Specific Checklists
+- **Sales & Marketing:** Transfer pipeline ownership, revoke CRM tokens, archive campaign permissions.
+- **Finance & Accounting:** Reassign approvals, rotate shared secrets, confirm payroll finalization.
+- **Land Inventory & Project Delivery:** Reassign project gates, ensure survey data custody, disable field device sync.
+- **Legal & Compliance:** Confirm document custody, escrow access, and regulatory notifications.
+- **Procurement & Administration:** Recover badges, fleet access, and vendor-facing credentials.
+- **IT & Security:** Enforce MFA offboarding, backup removal, and integration token rotation tied to the staff profile’s department slug.
+
+All joiner/mover/leaver tasks log the `department_owner` to the HR compliance calendar and RBAC audit trail, giving HR and Risk unified visibility.
+
+---
+
 ## What Needs to Be Done Next
 
 ### Phase 1: Immediate Actions (This Week)
@@ -445,5 +467,18 @@ The HR Compliance system is **fully functional at the backend level** with:
 
 **Document Version:** 1.0  
 **Last Updated:** December 19, 2024
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 

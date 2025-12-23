@@ -1,0 +1,20 @@
+{
+  "$id": "https://urbanhive.internal/schemas/v1/plot.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Plot",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "parcel_id": { "type": "string", "format": "uuid" },
+    "plot_number": { "type": "string" },
+    "acreage": { "type": "number" },
+    "size_sqm": { "type": "number" },
+    "legal_status": { "type": "string" },
+    "planning_status": { "type": "string" },
+    "listing_readiness_gate_passed": { "type": "boolean" },
+    "is_publicly_listed": { "type": "boolean" },
+    "geojson": { "type": "object" },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "required": ["id", "parcel_id", "plot_number", "created_at"]
+}

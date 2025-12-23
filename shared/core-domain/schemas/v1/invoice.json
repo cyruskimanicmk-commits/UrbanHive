@@ -1,0 +1,19 @@
+{
+  "$id": "https://urbanhive.internal/schemas/v1/invoice.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Invoice",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "party_id": { "type": "string", "format": "uuid" },
+    "deal_id": { "type": "string", "format": "uuid" },
+    "amount_kes": { "type": "number" },
+    "tax_kes": { "type": "number" },
+    "status": { "type": "string", "enum": ["draft", "sent", "paid", "overdue"] },
+    "due_date": { "type": "string", "format": "date" },
+    "journal_entry_id": { "type": "string", "format": "uuid" },
+    "line_items": { "type": "array", "items": { "type": "object" } },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "required": ["id", "party_id", "amount_kes", "status", "created_at"]
+}

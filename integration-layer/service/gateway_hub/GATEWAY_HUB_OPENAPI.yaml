@@ -1,0 +1,87 @@
+openapi: 3.0.1
+info:
+  title: Payment Gateway Hub
+  version: v1
+paths:
+  /payments/intents:
+    post:
+      summary: Create payment intent or link
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, currency, customer_reference, schedule_line_id]
+              properties:
+                amount: { type: string }
+                currency: { type: string, enum: [KES, USD] }
+                customer_reference: { type: string }
+                schedule_line_id: { type: string }
+                provider_code: { type: string }
+                metadata: { type: object }
+      responses:
+        '201': { description: intent created }
+  /payments/intents/{intent_id}/status:
+    get:
+      summary: Verify provider payment status
+      parameters:
+        - in: path
+          name: intent_id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: status payload }
+  /payments/push-prompt:
+    post:
+      summary: Initiate push/STK prompt where supported
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, currency, phone, schedule_line_id, provider_code]
+              properties:
+                amount: { type: string }
+                currency: { type: string }
+                phone: { type: string }
+                schedule_line_id: { type: string }
+                provider_code: { type: string }
+                metadata: { type: object }
+      responses:
+        '202': { description: prompt initiated }
+  /webhooks/{provider_code}:
+    post:
+      summary: Receive provider webhook (idempotent)
+      parameters:
+        - in: path
+          name: provider_code
+          required: true
+          schema: { type: string }
+      responses:
+        '202': { description: accepted }
+  /settlements/{provider_code}/import:
+    post:
+      summary: Upload/import settlement file or fetch via adapter
+      parameters:
+        - in: path
+          name: provider_code
+          required: true
+          schema: { type: string }
+      responses:
+        '202': { description: batch accepted }
+  /refunds:
+    post:
+      summary: Request refund/reversal where supported
+      responses:
+        '202': { description: refund request accepted }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

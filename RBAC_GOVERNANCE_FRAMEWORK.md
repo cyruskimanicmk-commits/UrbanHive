@@ -86,6 +86,30 @@ The UrbanHive Property Management System implements a comprehensive, governance-
 
 ---
 
+## Department Ownership & RBAC Alignment
+
+To enforce the Kenya-specific operating model, RBAC scopes, approval routing, and dashboards map every permission to the mandated departments. Each department is represented by a dedicated scope (`department:<slug>`) that can be layered with roles for joiner/mover/leaver controls.
+
+| Department | Primary RBAC Scope(s) | Typical Role Alignments | Ownership Highlights |
+| --- | --- | --- | --- |
+| Executive & Strategy Office | `department:executive` | Admin, selected Finance Officers | Oversees overrides, dual-control governance, enterprise dashboards |
+| Sales Department | `department:sales` | Property Manager, Clerk (read), Sales-specific custom roles | Owns leads, reservations, deal approvals, customer relationships |
+| Marketing & Customer Acquisition | `department:marketing` | Marketing Analyst roles, Admin (oversight) | Controls listings content, campaigns, attribution data |
+| Customer Service & After Sales | `department:customer_service` | Clerk, Property Manager | Manages onboarding, payment reminders, issue resolution |
+| Land Sourcing & Acquisition | `department:land_acquisition` | Specialized Project Intake roles | Handles land pipeline, brokers, acquisition budgets |
+| Legal & Compliance | `department:legal` | Compliance Officer roles, Admin (review) | Validates contracts, titles, regulatory filings |
+| Survey, Planning & Project Delivery | `department:project_delivery` | Project Manager roles | Tracks survey milestones, utilities, readiness gates |
+| Land Inventory & Listings Management | `department:listings` | Property Manager, Admin (publish) | Maintains parcel inventory, pricing versions, publication approvals |
+| Finance & Accounting | `department:finance` | Finance Officer, Admin | Runs receipting, journals, reconciliations, tax compliance |
+| Procurement & Administration | `department:procurement` | Ops Coordinator roles | Manages vendors, logistics, facilities, operating expenses |
+| Human Resources | `department:hr` | HR Officer roles, Admin (limited) | Controls hiring, contracts, payroll inputs, disciplinary workflows |
+| Information Technology & Security | `department:it_security` | Admin, DevOps roles | Owns RBAC engine, integrations, backups, cybersecurity posture |
+| Risk, Internal Controls & Audit | `department:risk_audit` | Risk Analyst roles, Executive oversight | Monitors policy compliance, fraud flags, audit readiness |
+
+RBAC policies reference both role and department scope before permitting an action. Approval definitions include `department_owner` metadata so audit logs, dashboards, and escalations stay synchronized with the ecosystem governance.
+
+---
+
 ## Role Definitions
 
 ### 1. Admin
@@ -913,5 +937,18 @@ The system has been thoroughly tested and validated, with all scenarios passing 
 **Review Schedule:** Quarterly
 
 ---
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 

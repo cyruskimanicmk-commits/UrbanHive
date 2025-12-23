@@ -10,6 +10,28 @@
 
 UrbanHive is a comprehensive Django-based platform that combines **digital marketing automation** with **real estate land sales management** for the Kenyan market. The system manages the complete customer journey from initial lead capture through property booking, payment processing (including M-Pesa integration), and contract management.
 
+### Ecosystem Unification Status
+
+✅ **ECOSYSTEM FULLY UNIFIED AND OPERATIONAL**
+
+The UrbanHive ecosystem has been successfully unified to ensure all components integrate seamlessly and operate smoothly end-to-end. All modules (Website, REMS, AFMS, Integration Layer) now share unified components, consistent routing, and seamless inter-module communication.
+
+**Verification Results:**
+- ✅ **25/25 checks passed** - All verification checks successful
+- ✅ **Zero issues detected** - No integration problems found
+- ✅ **All components properly integrated** - Service registry, API gateway, unified middleware, and shared components all operational
+- ✅ **End-to-end operation verified** - Complete integration verified from client requests through all modules
+
+**Key Integration Features:**
+- **Unified Service Registry** - Service discovery and health monitoring across all modules
+- **Unified API Gateway** - Single entry point routing requests to appropriate modules
+- **Unified Middleware Stack** - Consistent logging, CORS, security, and error handling
+- **Unified Response Format** - Standardized API responses across all endpoints
+- **Unified Exception Handling** - Consistent error handling and error codes
+- **Ecosystem Health Monitoring** - Centralized health checks at `/ecosystem/health/`
+
+For detailed unification status, see: `ECOSYSTEM_UNIFICATION_FINAL_STATUS.md`
+
 ### Core Business Value Propositions
 
 1. **Lead Management & Conversion Tracking** - Capture, qualify, and convert marketing leads with full attribution
@@ -20,6 +42,49 @@ UrbanHive is a comprehensive Django-based platform that combines **digital marke
 6. **Real-time Dashboards** - Live KPI monitoring via WebSocket connections
 7. **Microsoft 365 Integration** - Full integration with all Microsoft 365 tools and services via Microsoft Graph API
 8. **Google Workspace Integration** - Comprehensive Google Workspace productivity suite integration
+
+---
+
+## 1.1 Organizational Departments
+
+To keep the ecosystem aligned with Kenya-focused real estate governance, every workflow maps to the following **17 core departments** (also used for RBAC scopes, reporting dimensions, and process ownership):
+
+### Governance & Strategy
+1. **Executive & Strategy Office (EXEC)** – CEO/Managing Director, governance committees, and performance management dashboards that define priorities for projects, pricing, and compliance escalations.
+
+### Revenue Generation
+2. **Sales Department (SALES)** – Owns lead follow-up, site visit coordination, reservations, negotiations, closing packs, and long-term customer relationship assignments in the CRM.
+3. **Marketing & Customer Acquisition (MKTG)** – Manages listings, brand assets, digital ads, funnels, campaign analytics, and public content pipelines that feed the marketplace and marketing site.
+4. **Customer Service & After Sales (CS)** – Handles onboarding, contract walkthroughs, payment reminders, issue resolution, title transfer support, and service-level communications after booking.
+5. **Business Development & Partnerships (BIZDEV)** – Identifies growth opportunities, strategic partnerships, new market entry, and business expansion initiatives.
+
+### Operations
+6. **Land Sourcing & Acquisition (LAND)** – Sources parcels, manages brokers, runs due diligence on opportunities, tracks acquisition costs, and pushes approved land into project intake workflows.
+7. **Survey, Planning & Project Delivery (SURVEY)** – Coordinates survey data, subdivision plans, beacon placements, utilities/roads, milestones, and final handovers into listings readiness gates.
+8. **Land Inventory & Listings Management (INV)** – Maintains parcel/plot inventory, pricing versions, availability statuses, approvals for publication, and listing quality gates.
+
+### Compliance & Risk
+9. **Legal & Compliance (LEGAL)** – Oversees due diligence artifacts, contract templates, title processing, regulatory filings, dispute management, and document custody requirements.
+10. **Risk, Internal Controls & Audit (RISK)** – Monitors policies, fraud prevention, approvals testing, operational risk dashboards, and audit readiness (ties into shared audit apps).
+11. **Health, Safety & Environment (HSE)** – Manages workplace safety, occupational health, environmental compliance, and site safety for large projects.
+
+### Support Functions
+12. **Finance & Accounting (FIN)** – Runs receipting, reconciliations, cashbooks, payroll, reporting, audits, and tax compliance; also validates journal postings and payment channels.
+13. **Procurement & Administration (PROC)** – Manages vendors, purchasing, logistics, fleet, facilities, and operating expenses that support project execution and customer experiences.
+14. **Human Resources (HR)** – Handles hiring, contracts, payroll inputs, training, performance reviews, disciplinary workflows, and staff lifecycle controls feeding RBAC.
+15. **Information Technology & Security (IT_SEC)** – Owns desktop/desktop-sync systems, website, integrations, RBAC, backups, cybersecurity controls, and infrastructure support.
+16. **Data & Analytics (DATA)** – Manages business intelligence, data warehousing, analytics, and reporting. Provides data-driven insights for decision making.
+17. **Corporate Communications (COMMS)** – Manages internal and external communications, public relations, media relations, and corporate reputation.
+
+### Implementation Details
+
+The full departmental structure is implemented in:
+- **Models:** `modules/rems/core/models/departments.py`
+- **RBAC Integration:** `modules/rems/core/rbac/department_rbac.py`
+- **Service Layer:** `modules/rems/core/services/department_integration.py`
+- **Documentation:** `DEPARTMENTAL_ECOSYSTEM_ALIGNMENT.md`
+
+Each module in this report references the accountable department for approvals, SLAs, and data stewardship, ensuring consistent governance across listings, sales, finance, compliance, and operations.
 
 ---
 
@@ -3016,4 +3081,1721 @@ Statutory Remittance Tracking & Compliance Calendar
 - Payslip viewing and download
 - Upcoming shifts display
 - Attendance history
+
+---
+
+## 19. Security, Privacy, and Data Protection Framework (AFMS & REMS)
+
+This section documents the comprehensive security and privacy architecture for the **Advanced Financial Management System (AFMS)** and **Real Estate Management System (REMS)**, ensuring financial records remain protected, access remains secure, and audits remain clean.
+
+### 19.1 Privacy by Design Architecture
+
+**Core Principle:** Build privacy into the architecture by separating identities, money, and documents into controlled zones.
+
+#### 19.1.1 System Zone Separation
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              ZONE ARCHITECTURE                               │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐         │
+│  │   AFMS ZONE     │    │ INTEGRATION     │    │   REMS ZONE     │         │
+│  │ (Financial      │    │ LAYER           │    │ (Operations)    │         │
+│  │  Truth)         │    │ (Policy         │    │                 │         │
+│  │                 │    │  Enforcement)   │    │                 │         │
+│  │ • All monetary  │◄──►│ • RBAC check    │◄──►│ • Cleared       │         │
+│  │   transactions  │    │ • Purpose       │    │   milestone     │         │
+│  │ • Payroll data  │    │   validation    │    │   states        │         │
+│  │ • Bank details  │    │ • Consent       │    │ • Read-only     │         │
+│  │ • Reconciliation│    │   verification  │    │   balances      │         │
+│  │ • Full ledger   │    │ • Token scopes  │    │ • Status flags  │         │
+│  └─────────────────┘    └─────────────────┘    └─────────────────┘         │
+│                                                                             │
+│  ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐         │
+│  │ IDENTITY ZONE   │    │ DOCUMENT ZONE   │    │ PUBLIC ZONE     │         │
+│  │                 │    │                 │    │ (Website)       │         │
+│  │ • Party records │    │ • Encrypted     │    │                 │         │
+│  │ • KYC data      │    │   storage       │    │ • No internal   │         │
+│  │ • Staff profiles│    │ • Private       │    │   financial     │         │
+│  │ • Credentials   │    │   buckets       │    │   states        │         │
+│  │ • Auth tokens   │    │ • ACL per doc   │    │ • Client portal │         │
+│  └─────────────────┘    └─────────────────┘    └─────────────────┘         │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 19.1.2 Data Flow Rules
+
+**AFMS Holds (Financial Truth):**
+- All monetary transactions and ledger entries
+- Sensitive payroll details (salaries, deductions, commissions)
+- Bank account details and payment provider tokens
+- Full reconciliation records and exceptions
+- Refund processing and reversal history
+
+**REMS Stores (Operations Minimum):**
+- Cleared milestone states (deposit_cleared, installment_up_to_date)
+- Read-only balance bands (not exact amounts unless Finance scope)
+- Status flags (arrears_flag, outstanding_balance_band)
+- Operational workflow states
+
+**Integration Layer Enforces:**
+- RBAC validation before any data flows
+- Purpose limitation (why is this data needed?)
+- Consent verification for customer data
+- Signed requests with short-lived tokens
+- Strict scope enforcement
+
+#### 19.1.3 Cross-Module Call Security
+
+```python
+CROSS_MODULE_CALL_RULES = {
+    "every_call_untrusted": True,
+    "signed_requests": {
+        "algorithm": "HMAC-SHA256",
+        "key_rotation_days": 30,
+        "timestamp_tolerance_seconds": 300
+    },
+    "tokens": {
+        "access_token_lifetime_minutes": 15,
+        "refresh_token_lifetime_hours": 8,
+        "device_binding": True,
+        "scope_required": True
+    },
+    "validation": {
+        "rbac_check": True,
+        "purpose_check": True,
+        "consent_check": True,
+        "rate_limit_check": True
+    }
+}
+```
+
+---
+
+### 19.2 Identity and Session Protections
+
+**Core Principle:** Use SSO with MFA for all staff, enforce step-up verification for sensitive actions.
+
+#### 19.2.1 Authentication Architecture
+
+```python
+AUTHENTICATION_CONFIG = {
+    "sso_enabled": True,
+    "mfa_required": {
+        "all_staff": True,
+        "customer_portal": "optional",
+        "admin_roles": "enforced"
+    },
+    "mfa_methods": [
+        "TOTP",           # Time-based one-time password (Authenticator apps)
+        "SMS_OTP",        # SMS one-time password (backup only)
+        "HARDWARE_KEY",   # FIDO2/WebAuthn (recommended for Admin)
+        "PUSH_NOTIFICATION"  # Mobile app push
+    ],
+    "session_management": {
+        "token_rotation_minutes": 15,
+        "refresh_token_binding": "device_identity",
+        "max_concurrent_sessions": 3,
+        "idle_timeout_minutes": 30,
+        "absolute_timeout_hours": 8
+    }
+}
+```
+
+#### 19.2.2 Step-Up Verification Actions
+
+**Sensitive Actions Requiring Step-Up MFA:**
+
+```python
+STEP_UP_VERIFICATION_REQUIRED = [
+    # Financial Actions
+    "refund_initiation",
+    "refund_approval",
+    "payment_reversal",
+    "receipt_cancellation",
+    "bank_details_change",
+    "reconciliation_exception_override",
+    
+    # Export Actions
+    "export_financial_statements",
+    "export_payroll_data",
+    "export_customer_data",
+    "export_audit_logs",
+    
+    # Security Actions
+    "token_rotation",
+    "api_key_generation",
+    "service_account_creation",
+    "permission_elevation",
+    
+    # Period & Compliance Actions
+    "period_close_override",
+    "period_reopen",
+    "audit_log_access",
+    "compliance_exception",
+    
+    # Publishing Actions
+    "price_list_change",
+    "inventory_status_override",
+    "listing_publication"
+]
+```
+
+#### 19.2.3 Device Posture Checks
+
+```python
+DEVICE_POSTURE_REQUIREMENTS = {
+    "desktop_access": {
+        "check_enabled": True,
+        "requirements": {
+            "os_version_minimum": True,
+            "disk_encryption": True,
+            "antivirus_active": True,
+            "screen_lock_enabled": True,
+            "corporate_managed": "preferred"
+        }
+    },
+    "mobile_access": {
+        "check_enabled": True,
+        "requirements": {
+            "os_version_minimum": True,
+            "device_not_rooted": True,
+            "screen_lock_enabled": True,
+            "app_integrity": True
+        }
+    },
+    "enforcement": {
+        "block_non_compliant": False,  # Initially warn only
+        "restrict_to_read_only": True,
+        "escalate_to_admin": True
+    }
+}
+```
+
+#### 19.2.4 Joiner-Mover-Leaver (JML) Workflow
+
+```python
+JML_AUTOMATION = {
+    "joiner": {
+        "triggers": ["employee_contract_activated"],
+        "actions": [
+            "create_user_account",
+            "assign_base_role",
+            "assign_data_scope",
+            "send_welcome_email",
+            "schedule_onboarding_tasks",
+            "provision_devices",
+            "create_identity_in_sso"
+        ]
+    },
+    "mover": {
+        "triggers": ["role_change", "department_transfer", "promotion"],
+        "actions": [
+            "review_existing_permissions",
+            "revoke_old_role_permissions",
+            "assign_new_role_permissions",
+            "update_data_scope",
+            "notify_old_manager",
+            "notify_new_manager",
+            "audit_log_role_change"
+        ]
+    },
+    "leaver": {
+        "triggers": ["employment_termination", "contract_end"],
+        "actions": [
+            "immediate_session_revocation",
+            "disable_user_account",
+            "revoke_all_tokens",
+            "revoke_api_keys",
+            "remove_from_sso",
+            "archive_user_data",
+            "transfer_ownership_of_assets",
+            "generate_exit_audit_report"
+        ],
+        "timing": {
+            "session_revocation": "immediate",
+            "account_disable": "within_1_hour",
+            "data_archive": "within_24_hours"
+        }
+    }
+}
+```
+
+---
+
+### 19.3 Fine-Grained Authorization (ABAC + RBAC)
+
+**Core Principle:** Use attribute-based access control on top of RBAC with contextual constraints.
+
+#### 19.3.1 Authorization Model
+
+```python
+AUTHORIZATION_MODEL = {
+    "base_layer": "RBAC",  # Role-Based Access Control
+    "enhancement_layer": "ABAC",  # Attribute-Based Access Control
+    
+    "rbac_dimensions": {
+        "roles": ["Admin", "Finance", "Sales", "Legal", "HR", "IT", "Viewer"],
+        "permissions": ["create", "read", "update", "delete", "approve", "export"]
+    },
+    
+    "abac_constraints": {
+        "county": ["Machakos", "Kiambu", "Nairobi", "Nakuru"],
+        "project": ["Project-specific access"],
+        "team": ["Team-specific access"],
+        "customer_ownership": ["Only customers assigned to user"],
+        "action_context": {
+            "time_of_day": "business_hours_only",
+            "device_trust": "high/medium/low",
+            "risk_score": "threshold_based",
+            "ip_location": "allowed_locations"
+        }
+    }
+}
+```
+
+#### 19.3.2 Segregation of Duties (SoD) Matrix
+
+**AFMS Segregation Rules:**
+
+```python
+AFMS_SEGREGATION_OF_DUTIES = {
+    "refund_processing": {
+        "rule": "creator_cannot_approve",
+        "create_role": ["Finance_Officer", "Customer_Service"],
+        "approve_role": ["Finance_Manager", "Finance_Director"],
+        "conflict_action": "block_and_alert"
+    },
+    "reconciliation": {
+        "rule": "matcher_cannot_clear_exceptions",
+        "match_role": ["Finance_Officer"],
+        "clear_exception_role": ["Finance_Manager"],
+        "conflict_action": "block_and_alert"
+    },
+    "payroll": {
+        "rule": "editor_cannot_run_posting",
+        "edit_role": ["HR_Officer", "Payroll_Clerk"],
+        "posting_role": ["Finance_Manager", "Payroll_Manager"],
+        "conflict_action": "block_and_alert"
+    },
+    "receipt_posting": {
+        "rule": "creator_cannot_reverse",
+        "create_role": ["Finance_Officer"],
+        "reverse_role": ["Finance_Manager"],
+        "conflict_action": "block_and_alert"
+    },
+    "journal_entries": {
+        "rule": "preparer_cannot_approve",
+        "prepare_role": ["Accountant"],
+        "approve_role": ["Finance_Manager", "CFO"],
+        "conflict_action": "block_and_alert"
+    }
+}
+```
+
+**REMS Segregation Rules:**
+
+```python
+REMS_SEGREGATION_OF_DUTIES = {
+    "listing_publication": {
+        "rule": "creator_cannot_publish",
+        "create_role": ["Marketing_Officer", "Sales_Agent"],
+        "review_role": ["Marketing_Manager"],
+        "publish_role": ["Content_Approver"],
+        "conflict_action": "require_approval_chain"
+    },
+    "price_changes": {
+        "rule": "proposer_cannot_approve",
+        "propose_role": ["Sales_Manager", "Project_Manager"],
+        "approve_role": ["Commercial_Director", "CEO"],
+        "conflict_action": "block_and_alert"
+    },
+    "inventory_status": {
+        "rule": "status_driven_by_events",
+        "reserved_trigger": "AFMS_deposit_received",
+        "sold_trigger": "AFMS_full_payment_cleared",
+        "manual_override_role": ["Operations_Director"],
+        "override_requires": "documented_reason_and_approval"
+    },
+    "customer_assignment": {
+        "rule": "self_assignment_blocked",
+        "assign_role": ["Sales_Manager", "Team_Lead"],
+        "conflict_action": "block_self_assignment"
+    }
+}
+```
+
+#### 19.3.3 Context-Aware Access Policies
+
+```python
+CONTEXT_POLICIES = {
+    "after_hours_access": {
+        "definition": "outside 6 AM - 10 PM local time",
+        "allowed_roles": ["Admin", "On_Call_Support"],
+        "restricted_actions": [
+            "bulk_export",
+            "payroll_access",
+            "financial_statements",
+            "customer_data_export"
+        ],
+        "monitoring": "enhanced_logging",
+        "alert_threshold": 3  # Alert after 3 after-hours accesses
+    },
+    "high_risk_location": {
+        "definition": "ip_not_in_approved_countries",
+        "action": "step_up_mfa_required",
+        "restricted_actions": ["write_operations", "exports"],
+        "monitoring": "immediate_alert"
+    },
+    "device_trust_low": {
+        "definition": "device_posture_check_failed",
+        "action": "read_only_access",
+        "restricted_actions": ["all_write_operations"],
+        "monitoring": "enhanced_logging"
+    }
+}
+```
+
+---
+
+### 19.4 Financial Data Exposure Controls
+
+**Core Principle:** Minimize financial data exposure inside REMS and the website.
+
+#### 19.4.1 Data Masking Rules
+
+```python
+DATA_MASKING_RULES = {
+    "bank_account_number": {
+        "full_access_roles": ["Finance_Manager", "Finance_Director", "CFO"],
+        "masked_format": "****{last_4}",
+        "example": "****7890"
+    },
+    "phone_number": {
+        "full_access_roles": ["Finance", "HR", "Sales_Assigned"],
+        "masked_format": "+254***{last_3}",
+        "example": "+254***456"
+    },
+    "national_id": {
+        "full_access_roles": ["HR_Manager", "Legal", "Compliance"],
+        "masked_format": "********{last_4}",
+        "example": "********5678"
+    },
+    "kra_pin": {
+        "full_access_roles": ["Finance_Manager", "HR_Manager"],
+        "masked_format": "A*******{last_2}X",
+        "example": "A*******89X"
+    },
+    "salary_amount": {
+        "full_access_roles": ["HR_Manager", "Payroll_Manager", "CFO"],
+        "masked_format": "KES ***,***",
+        "band_display": True,
+        "bands": ["0-50K", "50K-100K", "100K-250K", "250K+"]
+    },
+    "commission_amount": {
+        "full_access_roles": ["Finance", "HR", "Self"],
+        "team_view": "aggregated_only"
+    }
+}
+```
+
+#### 19.4.2 Role-Based Data Visibility
+
+```python
+DATA_VISIBILITY_BY_ROLE = {
+    "Finance_Scope": {
+        "can_view": [
+            "full_bank_details",
+            "full_payroll_figures",
+            "raw_reconciliation_lines",
+            "payment_provider_tokens",
+            "financial_statements"
+        ]
+    },
+    "Operations_Scope": {
+        "can_view": [
+            "milestone_states",  # deposit_cleared, installment_up_to_date
+            "arrears_flags",     # Boolean only
+            "balance_bands",     # 0-100K, 100K-500K, 500K+
+            "status_flags"       # on_track, at_risk, default
+        ],
+        "cannot_view": [
+            "exact_amounts",
+            "bank_details",
+            "raw_transactions"
+        ]
+    },
+    "Sales_Scope": {
+        "can_view": [
+            "customer_payment_status",  # Paid/Pending/Overdue
+            "next_installment_due_date",
+            "deposit_status"
+        ],
+        "cannot_view": [
+            "exact_amounts",
+            "other_customer_details"
+        ]
+    }
+}
+```
+
+#### 19.4.3 Website and Client Portal Restrictions
+
+```python
+PUBLIC_WEBSITE_RESTRICTIONS = {
+    "never_display": [
+        "internal_financial_states",
+        "payment_processor_references",
+        "staff_commission_data",
+        "reconciliation_status",
+        "internal_pricing_logic",
+        "cost_ledger_data",
+        "margin_information"
+    ],
+    "customer_portal": {
+        "authentication": "strong_auth_required",
+        "session_controls": "strict",
+        "data_access": "own_records_only",
+        "can_view": [
+            "own_statements",
+            "own_receipts",
+            "own_payment_schedules",
+            "own_contract_status"
+        ],
+        "cannot_view": [
+            "other_customer_data",
+            "internal_notes",
+            "staff_information",
+            "pricing_exceptions"
+        ]
+    }
+}
+```
+
+---
+
+### 19.5 Field-Level Security and Tokenization
+
+**Core Principle:** Store sensitive fields in encrypted columns with separate key management.
+
+#### 19.5.1 Encrypted Field Configuration
+
+```python
+ENCRYPTED_FIELDS = {
+    "national_id": {
+        "encryption": "AES-256-GCM",
+        "key_alias": "identity_key",
+        "decrypt_roles": ["HR_Manager", "Legal", "Compliance_Officer"],
+        "decrypt_service_accounts": ["kyc_service", "compliance_service"]
+    },
+    "bank_account_number": {
+        "encryption": "AES-256-GCM",
+        "key_alias": "financial_key",
+        "decrypt_roles": ["Finance_Manager", "CFO"],
+        "decrypt_service_accounts": ["payment_service", "reconciliation_service"]
+    },
+    "kra_pin": {
+        "encryption": "AES-256-GCM",
+        "key_alias": "tax_key",
+        "decrypt_roles": ["Finance_Manager", "HR_Manager"],
+        "decrypt_service_accounts": ["payroll_service", "tax_service"]
+    },
+    "payroll_identifiers": {
+        "encryption": "AES-256-GCM",
+        "key_alias": "hr_key",
+        "decrypt_roles": ["HR_Manager", "Payroll_Manager"],
+        "decrypt_service_accounts": ["payroll_service"]
+    },
+    "payment_provider_tokens": {
+        "encryption": "AES-256-GCM",
+        "key_alias": "payment_key",
+        "decrypt_roles": ["Finance_Director", "IT_Security"],
+        "decrypt_service_accounts": ["payment_gateway_service"]
+    }
+}
+```
+
+#### 19.5.2 Key Management Architecture
+
+```python
+KEY_MANAGEMENT = {
+    "key_storage": "HashiCorp_Vault",  # or AWS KMS, Azure Key Vault
+    "key_separation": {
+        "payroll_keys": "separate_from_customer_keys",
+        "platform_tokens": "separate_from_financial_keys",
+        "identity_keys": "separate_from_all"
+    },
+    "key_access_by_service": {
+        "afms_payroll_service": ["hr_key", "tax_key"],
+        "afms_payment_service": ["financial_key", "payment_key"],
+        "rems_service": [],  # No access to encryption keys
+        "integration_layer": ["identity_key"]  # Limited access
+    },
+    "key_rotation": {
+        "schedule": "90_days",
+        "triggered_by": ["schedule", "compromise_suspected", "staff_departure"],
+        "dual_control": True  # Admin 1 + Admin 2 required
+    },
+    "compromise_isolation": {
+        "rems_compromise_impact": "cannot_decrypt_afms_payroll",
+        "integration_compromise_impact": "limited_to_identity_data"
+    }
+}
+```
+
+#### 19.5.3 Format-Preserving Masking
+
+```python
+FORMAT_PRESERVING_MASKING = {
+    "display_masking": {
+        "bank_account": "****7890",
+        "phone": "+254***456",
+        "national_id": "********5678"
+    },
+    "log_output_masking": {
+        "enabled": True,
+        "patterns": [
+            r"\b\d{8,}\b",           # Long numbers (IDs)
+            r"\+254\d{9}",           # Kenyan phone
+            r"[A-Z]\d{9}[A-Z]",      # KRA PIN format
+            r"\b\d{16}\b",           # Card numbers
+            r"tok_[a-zA-Z0-9]+",     # Payment tokens
+            r"sk_[a-zA-Z0-9]+",      # Secret keys
+        ],
+        "replacement": "[REDACTED]"
+    },
+    "support_team_access": {
+        "sensitive_data_visible": False,
+        "masked_view_only": True,
+        "reveal_requires": "customer_consent_and_manager_approval"
+    }
+}
+```
+
+#### 19.5.4 Log Redaction Rules
+
+```python
+LOG_REDACTION = {
+    "automatic_redaction": True,
+    "redacted_fields": [
+        "payment_tokens",
+        "phone_numbers",
+        "national_id",
+        "bank_account",
+        "kra_pin",
+        "password",
+        "api_key",
+        "refresh_token",
+        "session_token"
+    ],
+    "payload_scanning": {
+        "enabled": True,
+        "scan_json_bodies": True,
+        "scan_query_params": True,
+        "scan_headers": ["Authorization", "X-API-Key"]
+    },
+    "audit_log_treatment": {
+        "store_redacted": True,
+        "original_accessible_by": ["Security_Auditor", "Legal_Hold"],
+        "retention_days": 2555  # 7 years
+    }
+}
+```
+
+---
+
+### 19.6 Document Custody Model
+
+**Core Principle:** Treat documents as high-risk assets with encrypted storage and full audit trails.
+
+#### 19.6.1 Document Storage Architecture
+
+```python
+DOCUMENT_STORAGE = {
+    "storage_type": "encrypted_object_storage",  # S3, Azure Blob, GCS
+    "bucket_configuration": {
+        "access": "private",
+        "encryption": "AES-256-SSE",
+        "versioning": True,
+        "mfa_delete": True  # Require MFA to delete
+    },
+    "url_generation": {
+        "type": "signed_urls",
+        "validity_minutes": 15,
+        "single_use": False,
+        "ip_restriction": True
+    },
+    "access_control": {
+        "per_document_acl": True,
+        "inheritance_from_parent": True,
+        "owner_can_share": True,
+        "share_requires_approval": True
+    }
+}
+```
+
+#### 19.6.2 Document Access Logging
+
+```python
+DOCUMENT_AUDIT_EVENTS = {
+    "log_all_access": True,
+    "event_fields": {
+        "user_id": "who_accessed",
+        "document_id": "what_was_accessed",
+        "object_reference": "storage_path",
+        "action": "view/download/share/delete",
+        "reason": "user_provided_reason",
+        "device_id": "from_which_device",
+        "ip_address": "from_where",
+        "timestamp": "when",
+        "session_id": "link_to_session"
+    },
+    "immutability": {
+        "append_only": True,
+        "tamper_detection": "hash_chain"
+    }
+}
+
+# Example audit event
+DOCUMENT_ACCESS_EVENT = {
+    "event_id": "DOC-AUD-2024-12-21-0001",
+    "timestamp": "2024-12-21T10:30:45Z",
+    "action": "DOWNLOAD",
+    "document_id": "DOC-PAY-2024-11-001",
+    "document_type": "payroll_report",
+    "user_id": "user_finance_001",
+    "user_name": "Jane Wanjiku",
+    "role": "Finance_Manager",
+    "reason": "Monthly payroll review",
+    "device_id": "CORP-LAPTOP-045",
+    "ip_address": "41.90.xxx.xxx",
+    "geolocation": "Nairobi, KE"
+}
+```
+
+#### 19.6.3 Document Watermarking
+
+```python
+WATERMARKING_CONFIG = {
+    "enabled_document_types": [
+        "payroll_reports",
+        "financial_statements",
+        "transfer_packs",
+        "title_documents",
+        "contract_copies",
+        "audit_reports"
+    ],
+    "watermark_content": {
+        "user_name": True,
+        "user_id": True,
+        "timestamp": True,
+        "document_id": True,
+        "confidentiality_notice": True
+    },
+    "watermark_style": {
+        "position": "diagonal",
+        "opacity": 0.15,
+        "font_size": "auto",
+        "color": "gray"
+    },
+    "watermark_example": "Downloaded by: Jane Wanjiku (FIN-001) | 2024-12-21 10:30 | DOC-PAY-2024-11-001 | CONFIDENTIAL"
+}
+```
+
+#### 19.6.4 Legal Hold and Preservation
+
+```python
+LEGAL_HOLD = {
+    "enabled": True,
+    "hold_reasons": [
+        "litigation",
+        "regulatory_investigation",
+        "internal_investigation",
+        "audit_request",
+        "compliance_review"
+    ],
+    "hold_effects": {
+        "prevent_deletion": True,
+        "prevent_modification": True,
+        "extend_retention": True,
+        "notify_admins": True
+    },
+    "hold_management": {
+        "initiate_role": ["Legal_Counsel", "Compliance_Officer", "CEO"],
+        "release_role": ["Legal_Director"],
+        "requires_reason": True,
+        "audit_all_actions": True
+    },
+    "preservation": {
+        "create_immutable_copy": True,
+        "hash_verification": True,
+        "chain_of_custody_log": True
+    }
+}
+```
+
+---
+
+### 19.7 Integration Layer Hardening
+
+**Core Principle:** The integration layer is the main attack surface; harden it thoroughly.
+
+#### 19.7.1 Webhook Security
+
+```python
+WEBHOOK_SECURITY = {
+    "payment_gateway_webhooks": {
+        "signature_verification": {
+            "algorithm": "HMAC-SHA256",
+            "header_name": "X-Webhook-Signature",
+            "secret_rotation_days": 90
+        },
+        "replay_protection": {
+            "enabled": True,
+            "timestamp_header": "X-Webhook-Timestamp",
+            "max_age_seconds": 300,
+            "nonce_tracking": True
+        },
+        "ip_whitelisting": {
+            "enabled": True,
+            "allowed_ips": ["gateway_ip_ranges"]
+        }
+    },
+    "crm_webhooks": {
+        "signature_verification": {
+            "algorithm": "HMAC-SHA256",
+            "header_name": "X-HubSpot-Signature-V3"
+        },
+        "replay_protection": True
+    },
+    "meta_webhooks": {
+        "signature_verification": {
+            "algorithm": "HMAC-SHA256",
+            "header_name": "X-Hub-Signature-256"
+        },
+        "replay_protection": True
+    }
+}
+```
+
+#### 19.7.2 Idempotency and Tamper Detection
+
+```python
+IDEMPOTENCY_CONFIG = {
+    "idempotency_keys": {
+        "required_for": "all_write_operations",
+        "header_name": "X-Idempotency-Key",
+        "key_format": "UUID-v4",
+        "storage": "Redis",
+        "ttl_hours": 24
+    },
+    "payload_integrity": {
+        "store_payload_hash": True,
+        "algorithm": "SHA-256",
+        "detect_tampering": True,
+        "tamper_action": "reject_and_alert"
+    },
+    "duplicate_handling": {
+        "return_cached_response": True,
+        "log_duplicate_attempts": True,
+        "alert_on_threshold": 10  # Alert if same key used 10+ times
+    }
+}
+```
+
+#### 19.7.3 Message Queue and Dead Letter Queue
+
+```python
+MESSAGE_QUEUE_CONFIG = {
+    "queue_type": "RabbitMQ",  # or AWS SQS, Azure Service Bus
+    "dead_letter_queue": {
+        "enabled": True,
+        "max_retries": 5,
+        "retry_backoff": "exponential",
+        "dlq_retention_days": 14
+    },
+    "failure_alerting": {
+        "alert_on_dlq_message": True,
+        "alert_threshold": 1,  # Immediate alert
+        "alert_channels": ["Admin_1", "Admin_2", "Security_Team"],
+        "escalation_after_hours": 4
+    },
+    "monitoring": {
+        "queue_depth_alert": 1000,
+        "processing_lag_alert_seconds": 300,
+        "failed_message_dashboard": True
+    }
+}
+```
+
+#### 19.7.4 Rate Limiting and Threat Detection
+
+```python
+RATE_LIMITING = {
+    "global_limits": {
+        "requests_per_minute": 1000,
+        "requests_per_ip_per_minute": 100
+    },
+    "endpoint_specific": {
+        "/api/payments/": {
+            "requests_per_minute": 60,
+            "requests_per_ip_per_minute": 10
+        },
+        "/api/exports/": {
+            "requests_per_hour": 10,
+            "requests_per_user_per_day": 50
+        },
+        "/webhooks/": {
+            "requests_per_second": 50,
+            "burst_limit": 100
+        }
+    },
+    "threat_detection": {
+        "enabled": True,
+        "patterns": [
+            "sql_injection",
+            "xss_attempts",
+            "path_traversal",
+            "command_injection",
+            "credential_stuffing"
+        ],
+        "action": "block_and_alert"
+    },
+    "schema_validation": {
+        "enabled": True,
+        "reject_unknown_fields": True,
+        "validate_types": True,
+        "max_payload_size_mb": 10
+    }
+}
+```
+
+---
+
+### 19.8 Privacy-Aware Analytics and Export Controls
+
+**Core Principle:** Treat exports as privileged operations with watermarking and audit trails.
+
+#### 19.8.1 Export Permissions
+
+```python
+EXPORT_PERMISSIONS = {
+    "separate_from_view_permissions": True,
+    "step_up_verification_required": True,
+    "export_permission_types": [
+        "export_financial_data",
+        "export_customer_data",
+        "export_payroll_data",
+        "export_audit_logs",
+        "export_analytics"
+    ],
+    "role_mapping": {
+        "Finance_Director": ["export_financial_data", "export_analytics"],
+        "HR_Director": ["export_payroll_data"],
+        "Compliance_Officer": ["export_audit_logs", "export_customer_data"],
+        "Admin": ["all_exports"]
+    }
+}
+```
+
+#### 19.8.2 Export Controls
+
+```python
+EXPORT_CONTROLS = {
+    "size_limits": {
+        "max_rows_per_export": 10000,
+        "max_file_size_mb": 50,
+        "bulk_export_requires_approval": True,
+        "bulk_threshold_rows": 5000
+    },
+    "time_boxed_access": {
+        "export_link_validity_hours": 24,
+        "download_limit": 3,  # Max 3 downloads per export
+        "single_session": True
+    },
+    "watermarking": {
+        "enabled": True,
+        "include_user_info": True,
+        "include_timestamp": True,
+        "include_filter_criteria": True
+    },
+    "audit_trail": {
+        "log_filter_criteria": True,
+        "log_row_count": True,
+        "log_columns_exported": True,
+        "log_download_events": True
+    }
+}
+
+# Export audit event example
+EXPORT_AUDIT_EVENT = {
+    "event_id": "EXP-AUD-2024-12-21-0001",
+    "timestamp": "2024-12-21T14:00:00Z",
+    "user_id": "user_finance_director_001",
+    "user_name": "James Ochieng",
+    "export_type": "financial_data",
+    "entity": "payments",
+    "filter_criteria": {
+        "date_from": "2024-01-01",
+        "date_to": "2024-12-31",
+        "project": "Machakos Phase 2",
+        "status": "cleared"
+    },
+    "row_count": 1547,
+    "columns": ["customer_name", "amount", "date", "status"],
+    "file_format": "xlsx",
+    "watermark_applied": True,
+    "download_count": 1
+}
+```
+
+#### 19.8.3 Dashboard Aggregation Thresholds
+
+```python
+AGGREGATION_THRESHOLDS = {
+    "purpose": "prevent_individual_identification",
+    "minimum_group_size": 5,
+    "rules": {
+        "salary_analytics": {
+            "min_employees_per_band": 5,
+            "suppress_small_groups": True,
+            "replacement": "< 5 employees"
+        },
+        "customer_analytics": {
+            "min_customers_per_segment": 10,
+            "suppress_small_groups": True
+        },
+        "commission_analytics": {
+            "show_individual": "self_only",
+            "team_view": "aggregated",
+            "min_team_size": 3
+        },
+        "location_analytics": {
+            "min_transactions_per_location": 5,
+            "suppress_small_groups": True
+        }
+    }
+}
+```
+
+#### 19.8.4 AI Assistant Export Controls
+
+```python
+AI_EXPORT_CONTROLS = {
+    "bulk_extraction_blocked": True,
+    "max_records_per_query": 100,
+    "explicit_confirmation_required": True,
+    "confirmation_message": "You are about to export {count} records containing {data_types}. This action will be logged. Confirm? [Y/N]",
+    "sensitive_data_handling": {
+        "mask_by_default": True,
+        "reveal_requires_confirmation": True,
+        "reveal_logged": True
+    },
+    "rate_limits": {
+        "exports_per_session": 5,
+        "exports_per_day": 20
+    }
+}
+```
+
+---
+
+### 19.9 Security-First Ledger Model (AFMS)
+
+**Core Principle:** Prevent tampering with immutable journal entries and integrity checks.
+
+#### 19.9.1 Immutable Journal Entries
+
+```python
+JOURNAL_ENTRY_RULES = {
+    "immutability": {
+        "after_posting": True,
+        "no_direct_edits": True,
+        "no_deletions": True
+    },
+    "corrections_method": {
+        "type": "reversing_entries",
+        "requires": {
+            "approval": True,
+            "reason_code": True,
+            "supporting_document": True
+        },
+        "approval_chain": ["Preparer", "Reviewer", "Approver"],
+        "audit_trail": "full"
+    },
+    "adjusting_journals": {
+        "requires_approval": True,
+        "reason_code_mandatory": True,
+        "attachment_mandatory": True,
+        "approver_cannot_be_preparer": True
+    }
+}
+```
+
+#### 19.9.2 Period Close and Back-Dating Prevention
+
+```python
+PERIOD_CONTROLS = {
+    "period_close": {
+        "lock_transactions_after_close": True,
+        "prevent_back_dating": True,
+        "close_requires_approval": ["Finance_Manager", "CFO"],
+        "checklist_before_close": [
+            "all_receipts_reconciled",
+            "all_payments_matched",
+            "all_journals_balanced",
+            "statutory_remittances_complete"
+        ]
+    },
+    "period_reopen": {
+        "exceptional_only": True,
+        "requires_approval": ["CFO", "CEO"],
+        "step_up_verification": True,
+        "alert_admin_1_and_2": True,
+        "audit_event_type": "CRITICAL",
+        "reason_mandatory": True,
+        "time_limit_hours": 72  # Must re-close within 72 hours
+    }
+}
+```
+
+#### 19.9.3 Policy and Parameter Versioning
+
+```python
+POLICY_VERSIONING = {
+    "store_with_each_posting": True,
+    "versioned_parameters": [
+        "tax_rates",
+        "commission_rates",
+        "discount_bands",
+        "price_lists",
+        "deduction_rates"
+    ],
+    "reproducibility": {
+        "enabled": True,
+        "description": "Any historical statement can be regenerated using stored policy version"
+    },
+    "version_change_approval": {
+        "required": True,
+        "approvers": ["Finance_Director", "Compliance_Officer"]
+    }
+}
+```
+
+#### 19.9.4 Continuous Integrity Checks
+
+```python
+INTEGRITY_CHECKS = {
+    "schedule": "daily",
+    "checks": [
+        {
+            "name": "journal_balance_check",
+            "rule": "every_journal_batch_debits_equal_credits",
+            "action_on_failure": "alert_and_block_reporting"
+        },
+        {
+            "name": "receipt_linkage_check",
+            "rule": "every_receipt_links_to_inbound_transaction_and_document",
+            "action_on_failure": "flag_for_review"
+        },
+        {
+            "name": "milestone_evidence_check",
+            "rule": "every_cleared_milestone_has_accounting_evidence",
+            "action_on_failure": "block_downstream_status_change"
+        },
+        {
+            "name": "reconciliation_completeness",
+            "rule": "all_bank_transactions_matched_or_explained",
+            "action_on_failure": "flag_for_finance_review"
+        },
+        {
+            "name": "document_integrity_check",
+            "rule": "all_document_hashes_match_stored_values",
+            "action_on_failure": "alert_security_team"
+        }
+    ],
+    "reporting": {
+        "daily_report_to": ["Finance_Manager", "Internal_Audit"],
+        "failure_alert_to": ["Admin_1", "Admin_2", "CFO"]
+    }
+}
+```
+
+---
+
+### 19.10 Key and Secrets Management
+
+**Core Principle:** Store all tokens and secrets in vault with dual control and regular rotation.
+
+#### 19.10.1 Vault Configuration
+
+```python
+SECRETS_MANAGEMENT = {
+    "vault_type": "HashiCorp_Vault",  # or AWS Secrets Manager, Azure Key Vault
+    "secrets_stored": [
+        "payment_gateway_tokens",
+        "meta_system_user_tokens",
+        "crm_api_keys",
+        "database_credentials",
+        "encryption_keys",
+        "signing_keys",
+        "webhook_secrets"
+    ],
+    "access_model": {
+        "principle": "least_privilege",
+        "service_identity_based": True,
+        "human_access_restricted": True
+    }
+}
+```
+
+#### 19.10.2 Dual Control for Secret Changes
+
+```python
+DUAL_CONTROL = {
+    "required_for": [
+        "secret_creation",
+        "secret_rotation",
+        "secret_deletion",
+        "key_generation",
+        "key_rotation"
+    ],
+    "approvers": {
+        "Admin_1": "Security_Admin",
+        "Admin_2": "IT_Director"  # Different from Admin_1
+    },
+    "process": {
+        "step_1": "Admin_1 initiates change request",
+        "step_2": "System sends approval request to Admin_2",
+        "step_3": "Admin_2 reviews and approves/rejects",
+        "step_4": "Both authenticate with MFA",
+        "step_5": "Change executed with full audit trail"
+    },
+    "timeout_hours": 24  # Request expires if not approved
+}
+```
+
+#### 19.10.3 Secret Rotation
+
+```python
+SECRET_ROTATION = {
+    "schedule": {
+        "api_keys": "90_days",
+        "database_passwords": "60_days",
+        "encryption_keys": "365_days",
+        "webhook_secrets": "90_days",
+        "service_account_tokens": "30_days"
+    },
+    "triggered_rotation": [
+        "compromise_suspected",
+        "staff_departure",
+        "vendor_change",
+        "security_incident"
+    ],
+    "rotation_process": {
+        "generate_new_secret": True,
+        "dual_control_approval": True,
+        "update_all_consumers": True,
+        "verify_functionality": True,
+        "revoke_old_secret": True,
+        "audit_trail": True
+    }
+}
+```
+
+#### 19.10.4 Key Separation by Purpose
+
+```python
+KEY_SEPARATION = {
+    "payroll_encryption_key": {
+        "purpose": "encrypt_payroll_data",
+        "access": ["payroll_service"],
+        "rotation": "annual",
+        "compromise_impact": "payroll_data_only"
+    },
+    "customer_financial_key": {
+        "purpose": "encrypt_customer_payment_data",
+        "access": ["payment_service"],
+        "rotation": "annual",
+        "compromise_impact": "customer_payment_data_only"
+    },
+    "platform_token_key": {
+        "purpose": "encrypt_integration_tokens",
+        "access": ["integration_service"],
+        "rotation": "quarterly",
+        "compromise_impact": "integration_tokens_only"
+    },
+    "identity_key": {
+        "purpose": "encrypt_identity_data",
+        "access": ["identity_service"],
+        "rotation": "annual",
+        "compromise_impact": "identity_data_only"
+    }
+}
+```
+
+---
+
+### 19.11 Monitoring for Privacy and Fraud Signals
+
+**Core Principle:** Alert Admin 1 and Admin 2 on unusual patterns indicating privacy breaches or fraud.
+
+#### 19.11.1 Alert Triggers
+
+```python
+SECURITY_ALERTS = {
+    "unusual_export_patterns": {
+        "trigger": "exports_exceed_normal_volume",
+        "threshold": "3x_average_daily_exports",
+        "alert_to": ["Admin_1", "Admin_2"],
+        "severity": "HIGH"
+    },
+    "after_hours_finance_access": {
+        "trigger": "finance_reports_accessed_outside_business_hours",
+        "time_range": "before_6AM_or_after_10PM",
+        "alert_to": ["Admin_1", "Admin_2"],
+        "severity": "MEDIUM"
+    },
+    "repeated_failed_logins": {
+        "trigger": "failed_login_attempts",
+        "threshold": 5,
+        "time_window_minutes": 15,
+        "alert_to": ["Security_Team"],
+        "action": "temporary_account_lock"
+    },
+    "sudden_refunds_volume": {
+        "trigger": "refunds_exceed_normal_volume",
+        "threshold": "5x_average_daily_refunds",
+        "alert_to": ["Admin_1", "Admin_2", "Finance_Director"],
+        "severity": "CRITICAL"
+    },
+    "reconciliation_overrides": {
+        "trigger": "manual_reconciliation_exception_cleared",
+        "alert_to": ["Internal_Audit", "Finance_Director"],
+        "severity": "MEDIUM"
+    },
+    "period_reopen_attempts": {
+        "trigger": "closed_period_reopen_requested",
+        "alert_to": ["Admin_1", "Admin_2", "CFO"],
+        "severity": "CRITICAL"
+    },
+    "unusual_payroll_access": {
+        "trigger": "payroll_records_accessed_by_non_hr_user",
+        "alert_to": ["HR_Director", "Security_Team"],
+        "severity": "HIGH"
+    }
+}
+```
+
+#### 19.11.2 Anomaly Detection
+
+```python
+ANOMALY_DETECTION = {
+    "bank_details_changes": {
+        "monitor": "customer_and_vendor_bank_detail_changes",
+        "baseline": "normal_change_frequency",
+        "alert_on": "sudden_increase_or_unusual_pattern",
+        "action": "flag_for_verification"
+    },
+    "commission_overrides": {
+        "monitor": "manual_commission_adjustments",
+        "baseline": "historical_override_frequency",
+        "alert_on": "frequency_or_amount_anomaly",
+        "action": "require_additional_approval"
+    },
+    "customer_account_reallocations": {
+        "monitor": "customer_reassignment_between_agents",
+        "baseline": "normal_reallocation_rate",
+        "alert_on": "unusual_pattern",
+        "action": "flag_for_manager_review"
+    },
+    "price_discount_patterns": {
+        "monitor": "discount_approvals_by_user",
+        "baseline": "historical_discount_patterns",
+        "alert_on": "user_approving_excessive_discounts",
+        "action": "escalate_to_commercial_director"
+    }
+}
+```
+
+#### 19.11.3 Incident Runbook
+
+```python
+INCIDENT_RUNBOOK = {
+    "compromise_detected": {
+        "immediate_actions": [
+            "rapid_token_rotation",
+            "connector_shutdown",
+            "forced_logout_all_sessions",
+            "block_external_access"
+        ],
+        "investigation_actions": [
+            "forensic_export_of_audit_trails",
+            "identify_compromised_accounts",
+            "identify_accessed_data",
+            "timeline_reconstruction"
+        ],
+        "recovery_actions": [
+            "rotate_all_affected_secrets",
+            "reset_user_credentials",
+            "restore_from_known_good_backup",
+            "enhanced_monitoring"
+        ],
+        "communication": [
+            "notify_management",
+            "notify_affected_users",
+            "notify_regulators_if_required",
+            "document_incident"
+        ]
+    },
+    "rapid_token_rotation": {
+        "steps": [
+            "identify_compromised_token_type",
+            "generate_new_tokens",
+            "update_all_consuming_services",
+            "revoke_old_tokens",
+            "verify_functionality",
+            "audit_trail"
+        ],
+        "max_time_minutes": 30
+    },
+    "forced_logout": {
+        "scope": ["all_users", "specific_user", "specific_role"],
+        "method": "revoke_all_refresh_tokens",
+        "notification": "email_and_sms"
+    }
+}
+```
+
+---
+
+### 19.12 AI Assistant Security
+
+**Core Principle:** AI chat operates only under logged-in user's RBAC scope with approval workflows.
+
+#### 19.12.1 AI Tool Access Control
+
+```python
+AI_ASSISTANT_SECURITY = {
+    "tool_access": {
+        "only_approved_tools": True,
+        "through_integration_layer": True,
+        "user_rbac_scope_enforced": True,
+        "available_tools_per_role": {
+            "Sales_Agent": ["view_leads", "view_plots", "create_notes"],
+            "Finance_Officer": ["view_payments", "view_receipts", "query_balances"],
+            "Manager": ["view_reports", "view_team_data", "create_tasks"]
+        }
+    },
+    "data_access": {
+        "mask_sensitive_by_default": True,
+        "reveal_requires_confirmation": True,
+        "reveal_is_logged": True
+    }
+}
+```
+
+#### 19.12.2 AI Action Workflow
+
+```python
+AI_ACTION_WORKFLOW = {
+    "proposal_mode": True,  # AI proposes actions, doesn't execute directly
+    "action_types": {
+        "read_only": {
+            "requires_approval": False,
+            "logged": True
+        },
+        "create_draft": {
+            "requires_approval": True,
+            "summary_required": True,
+            "approval_workflow": "standard"
+        },
+        "modify_record": {
+            "requires_approval": True,
+            "summary_required": True,
+            "impacted_records_shown": True,
+            "approval_workflow": "standard"
+        },
+        "bulk_operations": {
+            "requires_approval": True,
+            "manager_approval": True,
+            "summary_required": True,
+            "preview_required": True
+        }
+    },
+    "action_proposal": {
+        "format": {
+            "action_type": "what_ai_proposes",
+            "impacted_records": ["list_of_affected_items"],
+            "summary": "human_readable_summary",
+            "reversible": True,
+            "requires_approval": True
+        }
+    }
+}
+```
+
+#### 19.12.3 AI Action Ledger
+
+```python
+AI_ACTION_LEDGER = {
+    "log_all_interactions": True,
+    "log_fields": {
+        "session_id": "ai_session_identifier",
+        "user_id": "who_initiated",
+        "timestamp": "when",
+        "prompt": "what_user_asked",
+        "sources_accessed": ["list_of_data_sources_queried"],
+        "tools_called": ["list_of_tools_invoked"],
+        "action_proposed": "what_ai_suggested",
+        "action_approved": True,
+        "action_executed": True,
+        "execution_result": "success/failure",
+        "rollback_available": True
+    },
+    "access_restriction": {
+        "viewable_by": ["Admin", "Audit", "Security"],
+        "self_view": True  # Users can view own AI interactions
+    },
+    "retention_days": 365
+}
+```
+
+---
+
+### 19.13 Data Retention and Deletion
+
+**Core Principle:** Enforce retention rules matching operational and legal needs.
+
+#### 19.13.1 Retention Periods
+
+```python
+RETENTION_PERIODS = {
+    "long_term_archives": {
+        "land_transactions": "permanent",
+        "receipts": "7_years_minimum",
+        "journals": "7_years_minimum",
+        "transfer_evidence": "permanent",
+        "contracts": "permanent",
+        "title_documents": "permanent"
+    },
+    "medium_term_retention": {
+        "customer_communications": "5_years",
+        "lead_data": "3_years_after_conversion_or_close",
+        "employee_records": "7_years_after_departure",
+        "payroll_records": "7_years"
+    },
+    "limited_retention": {
+        "application_logs": "90_days",
+        "transient_analytics": "365_days",
+        "session_logs": "30_days",
+        "debug_logs": "14_days"
+    }
+}
+```
+
+#### 19.13.2 Legal Hold and eDiscovery
+
+```python
+EDISCOVERY_READINESS = {
+    "audit_trail_indexing": {
+        "enabled": True,
+        "searchable_fields": ["user", "action", "entity", "timestamp", "ip_address"],
+        "full_text_search": True
+    },
+    "document_pack_indexing": {
+        "enabled": True,
+        "immutable_references": True,
+        "hash_verification": True
+    },
+    "legal_hold_integration": {
+        "hold_prevents_deletion": True,
+        "hold_prevents_modification": True,
+        "hold_notification": True
+    },
+    "export_capabilities": {
+        "bulk_export_for_legal": True,
+        "format": ["PDF", "CSV", "JSON"],
+        "chain_of_custody_report": True,
+        "hash_manifest": True
+    }
+}
+```
+
+#### 19.13.3 Deletion Rules
+
+```python
+DELETION_RULES = {
+    "automatic_deletion": {
+        "enabled": True,
+        "applies_to": "limited_retention_data_only",
+        "verification_before_delete": True,
+        "audit_log_of_deletions": True
+    },
+    "manual_deletion": {
+        "requires_approval": True,
+        "approval_chain": ["Data_Owner", "Compliance_Officer"],
+        "legal_hold_check": True,
+        "audit_trail": True
+    },
+    "customer_data_deletion": {
+        "gdpr_dpa_request": True,
+        "verification_of_identity": True,
+        "exceptions": ["legal_hold", "regulatory_requirement", "active_contract"],
+        "timeline_days": 30,
+        "confirmation_to_customer": True
+    }
+}
+```
+
+---
+
+### 19.14 Security Requirements Checklist with Acceptance Tests
+
+This section provides specific acceptance tests for RBAC, encryption, token rotation, export controls, and audit completeness.
+
+#### 19.14.1 RBAC Acceptance Tests
+
+| Test ID | Requirement | Acceptance Criteria | Priority |
+|---------|-------------|---------------------|----------|
+| RBAC-001 | Role-based permission enforcement | User without `view_payroll` permission cannot access `/api/payroll/` - returns 403 | CRITICAL |
+| RBAC-002 | Data scope enforcement | Sales agent can only view leads in assigned territory | CRITICAL |
+| RBAC-003 | Segregation of duties - refunds | User who creates refund cannot approve it - system blocks approval | CRITICAL |
+| RBAC-004 | Segregation of duties - payroll | User who edits payroll inputs cannot run payroll posting | CRITICAL |
+| RBAC-005 | Segregation of duties - reconciliation | User who matches transactions cannot clear exceptions | CRITICAL |
+| RBAC-006 | Step-up verification | Sensitive actions require re-authentication with MFA | HIGH |
+| RBAC-007 | Context-aware access | After-hours access to finance reports triggers enhanced logging | HIGH |
+| RBAC-008 | Device posture check | Non-compliant device restricts user to read-only access | MEDIUM |
+| RBAC-009 | Session management | Session expires after 30 minutes of inactivity | HIGH |
+| RBAC-010 | JML - immediate revocation | Terminated employee session revoked within 1 hour | CRITICAL |
+
+#### 19.14.2 Encryption Acceptance Tests
+
+| Test ID | Requirement | Acceptance Criteria | Priority |
+|---------|-------------|---------------------|----------|
+| ENC-001 | Field-level encryption | National ID stored encrypted, decrypted only for authorized roles | CRITICAL |
+| ENC-002 | Bank details encryption | Bank account numbers encrypted at rest with separate key | CRITICAL |
+| ENC-003 | Key separation | REMS compromise cannot decrypt AFMS payroll data | CRITICAL |
+| ENC-004 | Key rotation | Keys rotated on schedule without service disruption | HIGH |
+| ENC-005 | Dual control for key changes | Key rotation requires Admin 1 + Admin 2 approval | CRITICAL |
+| ENC-006 | Document encryption | Financial documents encrypted in object storage | HIGH |
+| ENC-007 | Transit encryption | All API calls use TLS 1.2+ | CRITICAL |
+| ENC-008 | Log redaction | Sensitive fields masked in log output | HIGH |
+| ENC-009 | Display masking | Non-Finance roles see masked bank details | HIGH |
+| ENC-010 | Tokenization | Payment provider tokens stored encrypted | CRITICAL |
+
+#### 19.14.3 Token Rotation Acceptance Tests
+
+| Test ID | Requirement | Acceptance Criteria | Priority |
+|---------|-------------|---------------------|----------|
+| TOK-001 | Access token expiry | Access tokens expire after 15 minutes | HIGH |
+| TOK-002 | Refresh token binding | Refresh token bound to device identity | HIGH |
+| TOK-003 | Scheduled rotation | API keys rotated every 90 days | MEDIUM |
+| TOK-004 | Triggered rotation | Immediate rotation on suspected compromise | CRITICAL |
+| TOK-005 | Dual control rotation | Secret changes require two approvers | CRITICAL |
+| TOK-006 | Webhook secret rotation | Payment gateway webhook secrets rotated quarterly | HIGH |
+| TOK-007 | Service account tokens | Service tokens rotated every 30 days | MEDIUM |
+| TOK-008 | Token revocation | Revoked tokens rejected immediately | CRITICAL |
+| TOK-009 | Rotation audit trail | All token rotations logged with who/when/why | HIGH |
+| TOK-010 | Rotation verification | Post-rotation verification confirms functionality | HIGH |
+
+#### 19.14.4 Export Controls Acceptance Tests
+
+| Test ID | Requirement | Acceptance Criteria | Priority |
+|---------|-------------|---------------------|----------|
+| EXP-001 | Separate export permission | Export requires separate permission from view | HIGH |
+| EXP-002 | Step-up for exports | Financial exports require MFA re-authentication | HIGH |
+| EXP-003 | Size limits | Exports capped at 10,000 rows without approval | MEDIUM |
+| EXP-004 | Time-boxed access | Export links expire after 24 hours | HIGH |
+| EXP-005 | Download limits | Maximum 3 downloads per export link | MEDIUM |
+| EXP-006 | Watermarking | Exported files contain user/timestamp watermark | HIGH |
+| EXP-007 | Filter criteria logged | Export audit includes exact filter criteria used | HIGH |
+| EXP-008 | Aggregation thresholds | Dashboard groups < 5 show "< 5 employees" | MEDIUM |
+| EXP-009 | AI bulk extraction blocked | AI assistant cannot export > 100 records | HIGH |
+| EXP-010 | Explicit confirmation | AI exports require explicit user confirmation | HIGH |
+
+#### 19.14.5 Audit Completeness Acceptance Tests
+
+| Test ID | Requirement | Acceptance Criteria | Priority |
+|---------|-------------|---------------------|----------|
+| AUD-001 | Immutable audit logs | Audit events cannot be modified or deleted | CRITICAL |
+| AUD-002 | Complete coverage | All CRUD operations logged with user/timestamp | CRITICAL |
+| AUD-003 | Document access logging | Every document download logged with reason | HIGH |
+| AUD-004 | Login/logout tracking | All authentication events logged | HIGH |
+| AUD-005 | Permission change logging | Role/permission changes logged with approver | CRITICAL |
+| AUD-006 | Data access logging | Sensitive data access logged with user context | HIGH |
+| AUD-007 | Export logging | All exports logged with filter criteria | HIGH |
+| AUD-008 | AI action ledger | All AI interactions logged with prompts/results | HIGH |
+| AUD-009 | Retention compliance | Audit logs retained for 7 years minimum | CRITICAL |
+| AUD-010 | Integrity verification | Audit log tampering detectable via hash chain | CRITICAL |
+| AUD-011 | Journal balance check | Daily verification all journals balance | CRITICAL |
+| AUD-012 | Receipt linkage check | All receipts linked to transaction and document | HIGH |
+| AUD-013 | Milestone evidence check | All cleared milestones have accounting evidence | HIGH |
+
+#### 19.14.6 Integration Security Acceptance Tests
+
+| Test ID | Requirement | Acceptance Criteria | Priority |
+|---------|-------------|---------------------|----------|
+| INT-001 | Webhook signature verification | Unsigned webhooks rejected | CRITICAL |
+| INT-002 | Replay protection | Duplicate webhook with same timestamp rejected | HIGH |
+| INT-003 | Timestamp validation | Webhooks older than 5 minutes rejected | HIGH |
+| INT-004 | Idempotency keys | Duplicate write operations return cached response | HIGH |
+| INT-005 | Payload hash storage | Raw payload hashes stored for tamper detection | HIGH |
+| INT-006 | DLQ alerting | Failed message triggers immediate alert | HIGH |
+| INT-007 | Rate limiting | Excessive requests throttled and logged | HIGH |
+| INT-008 | Schema validation | Invalid payloads rejected before processing | HIGH |
+| INT-009 | IP whitelisting | Webhook sources restricted to known IPs | MEDIUM |
+| INT-010 | Connector shutdown | Compromised connector can be disabled immediately | CRITICAL |
+
+#### 19.14.7 Privacy and Fraud Detection Acceptance Tests
+
+| Test ID | Requirement | Acceptance Criteria | Priority |
+|---------|-------------|---------------------|----------|
+| PRI-001 | Unusual export alert | Export volume > 3x average triggers alert | HIGH |
+| PRI-002 | After-hours alert | Finance access outside business hours triggers alert | HIGH |
+| PRI-003 | Failed login alert | 5+ failed logins triggers account lock | HIGH |
+| PRI-004 | Refund volume alert | Refund volume > 5x average triggers alert | CRITICAL |
+| PRI-005 | Period reopen alert | Period reopen request alerts Admin 1 and 2 | CRITICAL |
+| PRI-006 | Bank detail change detection | Unusual bank detail changes flagged for verification | HIGH |
+| PRI-007 | Commission override detection | Anomalous commission adjustments require approval | HIGH |
+| PRI-008 | Incident response | Token rotation completes within 30 minutes | CRITICAL |
+| PRI-009 | Forced logout | All user sessions revocable within 5 minutes | CRITICAL |
+| PRI-010 | Forensic export | Audit trail exportable for investigation | HIGH |
+
+---
+
+### 19.15 Implementation Priority Matrix
+
+| Priority | Category | Implementation Effort | Business Impact |
+|----------|----------|----------------------|-----------------|
+| **P0 - Critical** | Segregation of duties, Key separation, Immutable audit | Medium | Prevents fraud, ensures compliance |
+| **P0 - Critical** | JML automation, Session revocation | Low | Prevents unauthorized access |
+| **P1 - High** | Step-up verification, Export controls | Medium | Protects sensitive operations |
+| **P1 - High** | Field encryption, Webhook security | Medium | Protects data at rest and in transit |
+| **P2 - Medium** | Device posture, Context-aware access | High | Enhanced security posture |
+| **P2 - Medium** | AI assistant controls | Medium | Prevents data leakage via AI |
+| **P3 - Low** | Aggregation thresholds, Watermarking | Low | Privacy enhancement |
+
+---
+
+### 19.16 Compliance Mapping
+
+| Security Control | GDPR | Kenya DPA | SOC 2 | ISO 27001 |
+|-----------------|------|-----------|-------|-----------|
+| Field-level encryption | ✅ Art. 32 | ✅ S.41 | ✅ CC6.1 | ✅ A.10.1 |
+| Access controls (RBAC/ABAC) | ✅ Art. 32 | ✅ S.41 | ✅ CC6.3 | ✅ A.9.1 |
+| Audit logging | ✅ Art. 30 | ✅ S.43 | ✅ CC7.2 | ✅ A.12.4 |
+| Data minimization | ✅ Art. 5(1)(c) | ✅ S.26 | ✅ CC6.1 | ✅ A.18.1 |
+| Consent management | ✅ Art. 7 | ✅ S.32 | - | ✅ A.18.1 |
+| Data retention | ✅ Art. 5(1)(e) | ✅ S.39 | ✅ CC6.5 | ✅ A.18.1 |
+| Incident response | ✅ Art. 33-34 | ✅ S.43 | ✅ CC7.4 | ✅ A.16.1 |
+| Key management | ✅ Art. 32 | ✅ S.41 | ✅ CC6.6 | ✅ A.10.1 |
+| Vendor management | ✅ Art. 28 | ✅ S.48 | ✅ CC9.2 | ✅ A.15.1 |
+
+---
+
+**Report Generated:** December 21, 2024  
+**Last Updated:** Comprehensive Security, Privacy, and Data Protection Framework for AFMS & REMS
 

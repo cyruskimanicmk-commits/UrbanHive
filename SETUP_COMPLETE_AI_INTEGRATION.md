@@ -17,6 +17,11 @@
 .\venv\Scripts\Activate.ps1
 ```
 
+**Windows (Primary):**
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
 **Linux/Mac:**
 ```bash
 source venv/bin/activate
@@ -185,5 +190,17 @@ See `QUICK_START_AI_INTEGRATION.md` for troubleshooting tips.
 ## ✨ You're All Set!
 
 The AI integration ecosystem is ready to use. Follow the steps above to complete the setup and start using AI features in UrbanHive.
+
+
+
+
+
+
+
+
+
+
+
+
 
 

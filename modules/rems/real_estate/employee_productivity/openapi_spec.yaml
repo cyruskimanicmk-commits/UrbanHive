@@ -1,0 +1,372 @@
+openapi: 3.0.3
+info:
+  title: Employee Productivity Module API
+  version: 1.0.0
+  description: API for telemetry ingestion, admin console queries, and report management
+
+servers:
+  - url: http://localhost:8000/api/v1/productivity
+    description: Development server
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    TelemetryEvent:
+      type: object
+      required:
+        - event_type
+        - correlation_id
+        - user_id
+        - payload
+        - version
+      properties:
+        event_type:
+          type: string
+          example: "SessionStarted_v1_0_0"
+        correlation_id:
+          type: string
+          format: uuid
+        user_id:
+          type: integer
+        payload:
+          type: object
+        version:
+          type: string
+          example: "1.0.0"
+
+    Session:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user:
+          type: integer
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+        device_id:
+          type: string
+        ip_address:
+          type: string
+        app_version:
+          type: string
+        auth_method:
+          type: string
+
+    WorkItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user:
+          type: integer
+        anchor_id:
+          type: integer
+        anchor_type:
+          type: string
+          enum: [Lead, Deal, Listing, Reconciliation, ProcurementRequest, TitleSearchCase, PayrollRun]
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+
+    Approval:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        workflow_id:
+          type: string
+          format: uuid
+        requested_by:
+          type: integer
+        decided_by:
+          type: integer
+        decision:
+          type: string
+          enum: [pending, approved, rejected]
+        affected_record_ids:
+          type: array
+          items:
+            type: integer
+        affected_record_types:
+          type: array
+          items:
+            type: string
+        notes:
+          type: string
+
+    ReportRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        report_type:
+          type: string
+          enum: [daily_integrity, daily_productivity, weekly_trends, monthly_action]
+        run_date:
+          type: string
+          format: date
+        status:
+          type: string
+        data:
+          type: object
+
+    Export:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        report_run:
+          type: string
+          format: uuid
+        export_type:
+          type: string
+          enum: [pdf, excel]
+        file_path:
+          type: string
+        signature:
+          type: string
+
+paths:
+  /telemetry:
+    post:
+      summary: Ingest telemetry event
+      description: Ingest a telemetry event with idempotency
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TelemetryEvent'
+      responses:
+        '201':
+          description: Event ingested
+        '409':
+          description: Event already processed (idempotency)
+
+  /sessions:
+    get:
+      summary: Query sessions
+      description: Admin query for user sessions
+      parameters:
+        - name: user_id
+          in: query
+          schema:
+            type: integer
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Session'
+
+  /work-items:
+    get:
+      summary: Query work items
+      description: Admin query for work items
+      parameters:
+        - name: user_id
+          in: query
+          schema:
+            type: integer
+        - name: anchor_type
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of work items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkItem'
+
+  /approvals:
+    get:
+      summary: Query approvals
+      description: Admin query for approvals
+      parameters:
+        - name: decision
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+      responses:
+        '200':
+          description: List of approvals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Approval'
+    post:
+      summary: Create approval request
+      description: Request approval for sensitive operation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workflow_id:
+                  type: string
+                  format: uuid
+                affected_record_ids:
+                  type: array
+                  items:
+                    type: integer
+                affected_record_types:
+                  type: array
+                  items:
+                    type: string
+                notes:
+                  type: string
+      responses:
+        '201':
+          description: Approval requested
+
+  /reports/generate:
+    post:
+      summary: Generate report
+      description: Generate a specific report type
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                report_type:
+                  type: string
+                  enum: [daily_integrity, daily_productivity, weekly_trends, monthly_action]
+                run_date:
+                  type: string
+                  format: date
+      responses:
+        '202':
+          description: Report generation started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  report_run_id:
+                    type: string
+                    format: uuid
+
+  /reports/{report_run_id}/export:
+    get:
+      summary: Get report export
+      description: Download signed report export
+      parameters:
+        - name: report_run_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: export_type
+          in: query
+          schema:
+            type: string
+            enum: [pdf, excel]
+      responses:
+        '200':
+          description: Export file
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+
+  /reports/{report_run_id}/drill-down:
+    get:
+      summary: Get report drill-down data
+      description: Get detailed data backing the report
+      parameters:
+        - name: report_run_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: metric
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Drill-down data
+          content:
+            application/json:
+              schema:
+                type: object
+
+# Signed webhook contracts (if used for external integrations)
+# Example webhook for AI tier approvals
+  /webhooks/ai-approval:
+    post:
+      summary: AI Approval Webhook
+      description: Signed webhook for AI action approvals
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                signature:
+                  type: string
+                payload:
+                  type: object
+                  properties:
+                    action_id:
+                      type: string
+                      format: uuid
+                    approved:
+                      type: boolean
+                    approver:
+                      type: string
+      responses:
+        '200':
+          description: Webhook processed

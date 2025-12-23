@@ -1,0 +1,21 @@
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
+  "/api/auth/send-otp/route": "app/api/auth/send-otp/route.js",
+  "/dashboard/page": "app/dashboard/page.js",
+  "/listings/page": "app/listings/page.js",
+  "/login/page": "app/login/page.js",
+  "/page": "app/page.js",
+  "/api/branding/logo/route": "app/api/branding/logo/route.js",
+  "/portal/afms/invoices/[invoiceId]/page": "app/portal/afms/invoices/[invoiceId]/page.js",
+  "/portal/afms/journals/[journalId]/page": "app/portal/afms/journals/[journalId]/page.js",
+  "/portal/afms/receipts/[receiptId]/page": "app/portal/afms/receipts/[receiptId]/page.js",
+  "/portal/afms/reconciliation/page": "app/portal/afms/reconciliation/page.js",
+  "/portal/marketing/campaigns/page": "app/portal/marketing/campaigns/page.js",
+  "/portal/outbox/page": "app/portal/outbox/page.js",
+  "/portal/page": "app/portal/page.js",
+  "/portal/rems/leads/[leadId]/page": "app/portal/rems/leads/[leadId]/page.js",
+  "/portal/rems/plots/page": "app/portal/rems/plots/page.js",
+  "/portal/rems/deals/[dealId]/page": "app/portal/rems/deals/[dealId]/page.js",
+  "/portal/reports/page": "app/portal/reports/page.js"
+}

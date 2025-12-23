@@ -10,6 +10,9 @@ ENV PYTHONUNBUFFERED=1 \
 # Set work directory
 WORKDIR /app
 
+# Add relocated module paths to PYTHONPATH for all runtime commands
+ENV PYTHONPATH="/app/modules/website:/app/modules/rems:/app/modules/afms:/app/integration-layer/service:${PYTHONPATH}"
+
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
     postgresql-client \

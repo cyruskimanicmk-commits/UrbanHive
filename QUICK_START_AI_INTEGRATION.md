@@ -22,7 +22,7 @@
 #### Linux/Mac (Bash)
 ```bash
 # Activate virtual environment first
-source venv/bin/activate  # or your venv path
+source venv/bin/activate  # Linux/Mac
 
 # Run setup script
 chmod +x setup_ai_integration.sh
@@ -224,5 +224,17 @@ For issues or questions:
 2. Review Django admin for configuration
 3. Check audit logs: `/admin/ai_integration/aiauditlog/`
 4. Enable debug logging for detailed error messages
+
+
+
+
+
+
+
+
+
+
+
+
 
 

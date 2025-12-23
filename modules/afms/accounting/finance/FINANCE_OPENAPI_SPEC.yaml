@@ -1,0 +1,1004 @@
+    InboundWebhookPayload:
+      type: object
+      required: [source_id, amount, idempotency_key]
+      properties:
+        source_id:
+          type: string
+        amount:
+          type: number
+          format: decimal
+        currency:
+          type: string
+          default: KES
+        payer_phone:
+          type: string
+        payer_name:
+          type: string
+        narrative:
+          type: string
+        reference:
+          type: string
+        connector_version:
+          type: string
+        processor_version:
+          type: string
+        idempotency_key:
+          type: string
+        source_type:
+          type: string
+          default: MPESA_WEBHOOK
+    InboundStatementPayload:
+      allOf:
+        - $ref: '#/components/schemas/InboundWebhookPayload'
+      properties:
+        source_type:
+          type: string
+          default: BANK_STATEMENT
+    InboundTransaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        source_type:
+          type: string
+        source_id:
+          type: string
+        transaction_date:
+          type: string
+          format: date-time
+        amount:
+          type: number
+          format: decimal
+        currency:
+          type: string
+        payer_phone:
+          type: string
+        reference:
+          type: string
+        status:
+          type: string
+        match_confidence:
+          type: number
+          format: decimal
+    PaymentClaimCreate:
+      type: object
+      required: [deal, claimed_amount]
+      properties:
+        deal:
+          type: string
+          format: uuid
+        schedule_line:
+          type: string
+          format: uuid
+        claimed_amount:
+          type: number
+          format: decimal
+        payer_phone:
+          type: string
+        claimed_reference:
+          type: string
+        evidence_links:
+          type: array
+          items:
+            type: string
+            format: uri
+        notes:
+          type: string
+    MatchingRuleSet:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        project:
+          type: string
+          format: uuid
+        amount_tolerance:
+          type: number
+          format: decimal
+        timing_window_days:
+          type: integer
+        phone_weight:
+          type: number
+          format: decimal
+        amount_weight:
+          type: number
+          format: decimal
+        reference_weight:
+          type: number
+          format: decimal
+        auto_match_threshold:
+          type: number
+          format: decimal
+        allow_cross_customer:
+          type: boolean
+    ReconciliationRunCreate:
+      type: object
+      required: [project]
+      properties:
+        project:
+          type: string
+          format: uuid
+    PaymentIntent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        intent_type:
+          type: string
+          enum: [DEPOSIT, INSTALLMENT, REFUND, VENDOR_PAYOUT, COMMISSION_PAYOUT]
+        status:
+          type: string
+          enum: [CREATED, REQUIRES_ACTION, PROCESSING, SUCCEEDED, FAILED, CANCELLED, EXPIRED]
+        amount:
+          type: number
+          format: decimal
+        currency:
+          type: string
+        customer_reference:
+          type: string
+        connector:
+          type: string
+        provider_intent_id:
+          type: string
+        idempotency_key:
+          type: string
+    ExternalTransaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        source_type:
+          type: string
+        source_id:
+          type: string
+        amount:
+          type: number
+          format: decimal
+        currency:
+          type: string
+        fee_amount:
+          type: number
+          format: decimal
+        net_amount:
+          type: number
+          format: decimal
+        status:
+          type: string
+          enum: [RECEIVED, PENDING_CLEARING, SETTLED, FAILED, CHARGEDBACK, REFUNDED]
+        idempotency_key:
+          type: string
+        connector_version:
+          type: string
+        processor_version:
+          type: string
+    StatementLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        account:
+          type: string
+          format: uuid
+        statement_date:
+          type: string
+          format: date
+        value_date:
+          type: string
+          format: date
+        amount:
+          type: number
+          format: decimal
+        currency:
+          type: string
+        reference:
+          type: string
+        narrative:
+          type: string
+        status:
+          type: string
+          enum: [UNMATCHED, MATCHED, POSTED]
+    ConnectorConfig:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        connector:
+          type: string
+        status:
+          type: string
+        rate_limit_per_min:
+          type: integer
+        rotated_at:
+          type: string
+          format: date-time
+        mpesa_account:
+          type: string
+          format: uuid
+        bank_account:
+          type: string
+          format: uuid
+    ManualMatchRequest:
+      type: object
+      required: [inbound_id, receipt_id]
+      properties:
+        inbound_id:
+          type: string
+          format: uuid
+        receipt_id:
+          type: string
+          format: uuid
+        schedule_line_id:
+          type: string
+          format: uuid
+        allocated_amount:
+          type: number
+          format: decimal
+        allocation_detail:
+          type: object
+openapi: 3.0.3
+info:
+  title: UrbanHive Finance & Accounting API
+  description: |
+    Complete Finance and Accounting API for Kenya-based land selling operations.
+    
+    Features:
+    - Chart of Accounts management
+    - Double-entry journal posting
+    - Customer lifecycle (quotations to receipts)
+    - Cash and M-Pesa reconciliation
+    - Approval workflows
+    - Period controls
+    - Financial reporting
+    - Offline sync
+  version: 1.0.0
+  contact:
+    name: UrbanHive Development Team
+    email: dev@urbanhive.com
+
+servers:
+  - url: https://api.urbanhive.com/finance/v1
+    description: Production server
+  - url: https://staging-api.urbanhive.com/finance/v1
+    description: Staging server
+  - url: http://localhost:8000/finance/v1
+    description: Development server
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Accounts
+    description: Chart of accounts operations
+  - name: Journals
+    description: Journal entry operations
+  - name: Invoices
+    description: Tax invoice operations
+  - name: Receipts
+    description: Payment receipt operations
+  - name: M-Pesa
+    description: M-Pesa transaction operations
+  - name: Reconciliation
+    description: Bank and M-Pesa reconciliation
+  - name: Inbound
+    description: Inbound transaction ingestion (webhook/statement)
+  - name: PaymentClaims
+    description: Payment claim workflow (operations → finance)
+  - name: MatchingRules
+    description: Project-level matching rule configuration
+  - name: ReconRuns
+    description: Reconciliation runs and manual workbench
+  - name: Periods
+    description: Accounting period controls
+  - name: Approvals
+    description: Approval workflow operations
+  - name: Sync
+    description: Offline sync operations
+
+paths:
+  /api/finance/payment-intents/:
+    post:
+      summary: Create payment intent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentIntent'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentIntent'
+  /api/finance/payment-intents/{id}/cancel/:
+    post:
+      summary: Cancel payment intent
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentIntent'
+  /api/finance/external-transactions/webhook/:
+    post:
+      summary: Signed webhook ingestion for external transactions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExternalTransaction'
+      responses:
+        '201':
+          description: Ingested
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalTransaction'
+  /api/finance/statement-lines/upload/:
+    post:
+      summary: Manual statement upload
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatementLine'
+      responses:
+        '201':
+          description: Uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementLine'
+  /api/finance/settlement-batches/{id}/post/:
+    post:
+      summary: Post settlement batch
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Posted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettlementBatch'
+  /api/finance/connector-configs/:
+    get:
+      summary: List connector configs
+      responses:
+        '200':
+          description: List
+    post:
+      summary: Create connector config
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnectorConfig'
+      responses:
+        '201':
+          description: Created
+  /accounts/:
+    get:
+      tags: [Accounts]
+      summary: List accounts
+      parameters:
+        - name: account_type
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful response
+
+  /inbound-transactions/ingest_webhook/:
+    post:
+      tags: [Inbound]
+      summary: Ingest inbound transaction via signed webhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InboundWebhookPayload'
+      responses:
+        '201':
+          description: Ingested (idempotent)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboundTransaction'
+
+  /inbound-transactions/ingest_statement/:
+    post:
+      tags: [Inbound]
+      summary: Ingest inbound transaction from statement import
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InboundStatementPayload'
+      responses:
+        '201':
+          description: Ingested
+
+  /payment-claims/:
+    post:
+      tags: [PaymentClaims]
+      summary: Submit payment claim with evidence (operations)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentClaimCreate'
+      responses:
+        '201':
+          description: Claim created
+    get:
+      tags: [PaymentClaims]
+      summary: List claims
+      responses:
+        '200':
+          description: Success
+
+  /payment-claims/{id}/request_info/:
+    post:
+      tags: [PaymentClaims]
+      summary: Finance requests more information
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Updated
+
+  /payment-claims/{id}/reject/:
+    post:
+      tags: [PaymentClaims]
+      summary: Reject claim with reason
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason_code:
+                  type: string
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Rejected
+
+  /payment-claims/{id}/match/:
+    post:
+      tags: [PaymentClaims]
+      summary: Finance matches claim to inbound/receipt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                inbound_id:
+                  type: string
+                  format: uuid
+                receipt_id:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Matched
+
+  /matching-rules/:
+    get:
+      tags: [MatchingRules]
+      summary: List matching rule sets
+      responses:
+        '200':
+          description: Success
+    post:
+      tags: [MatchingRules]
+      summary: Create matching rule set for project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MatchingRuleSet'
+      responses:
+        '201':
+          description: Created
+
+  /reconciliation-runs/:
+    post:
+      tags: [ReconRuns]
+      summary: Start reconciliation run (auto)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReconciliationRunCreate'
+      responses:
+        '201':
+          description: Run started
+    get:
+      tags: [ReconRuns]
+      summary: List runs
+      responses:
+        '200':
+          description: Success
+
+  /reconciliation-runs/{id}/review/:
+    post:
+      tags: [ReconRuns]
+      summary: Submit run for review (SoD)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Submitted
+
+  /reconciliation-runs/{id}/approve/:
+    post:
+      tags: [ReconRuns]
+      summary: Approve run (dual control)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Approved
+
+  /reconciliation-runs/{id}/manual_match/:
+    post:
+      tags: [ReconRuns]
+      summary: Manual match with allocation detail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualMatchRequest'
+      responses:
+        '201':
+          description: Match created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Account'
+
+  /accounts/{id}/:
+    get:
+      tags: [Accounts]
+      summary: Get account details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+
+  /journals/:
+    get:
+      tags: [Journals]
+      summary: List journals
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [DRAFT, PENDING_APPROVAL, POSTED, REVERSED]
+      responses:
+        '200':
+          description: Successful response
+    
+    post:
+      tags: [Journals]
+      summary: Create journal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JournalCreate'
+      responses:
+        '201':
+          description: Journal created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journal'
+
+  /journals/{id}/post/:
+    post:
+      tags: [Journals]
+      summary: Post journal to GL
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Journal posted successfully
+
+  /invoices/:
+    get:
+      tags: [Invoices]
+      summary: List tax invoices
+      responses:
+        '200':
+          description: Successful response
+    
+    post:
+      tags: [Invoices]
+      summary: Create tax invoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxInvoiceCreate'
+      responses:
+        '201':
+          description: Invoice created
+
+  /receipts/:
+    get:
+      tags: [Receipts]
+      summary: List receipts
+      responses:
+        '200':
+          description: Successful response
+    
+    post:
+      tags: [Receipts]
+      summary: Create receipt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptCreate'
+      responses:
+        '201':
+          description: Receipt created
+
+  /mpesa-transactions/:
+    get:
+      tags: [M-Pesa]
+      summary: List M-Pesa transactions
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [UNMATCHED, MATCHED, RECONCILED]
+      responses:
+        '200':
+          description: Successful response
+
+  /mpesa-transactions/{id}/match/:
+    post:
+      tags: [M-Pesa]
+      summary: Match M-Pesa transaction to receipt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                receipt_id:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Transaction matched
+
+  /accounting-periods/:
+    get:
+      tags: [Periods]
+      summary: List accounting periods
+      responses:
+        '200':
+          description: Successful response
+
+  /accounting-periods/current/:
+    get:
+      tags: [Periods]
+      summary: Get current period
+      responses:
+        '200':
+          description: Current period
+
+  /accounting-periods/{id}/hard-close/:
+    post:
+      tags: [Periods]
+      summary: Hard close period
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Period closed
+
+  /sync/status/:
+    get:
+      tags: [Sync]
+      summary: Get sync status
+      responses:
+        '200':
+          description: Sync status
+
+  /sync/pull/:
+    post:
+      tags: [Sync]
+      summary: Pull changes from server
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                last_sync_timestamp:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: Changes returned
+
+  /sync/push/:
+    post:
+      tags: [Sync]
+      summary: Push changes to server
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                changes:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        '200':
+          description: Changes processed
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Account:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        account_type:
+          type: string
+        current_balance:
+          type: number
+          format: decimal
+        is_active:
+          type: boolean
+
+    Journal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        journal_number:
+          type: string
+        journal_date:
+          type: string
+          format: date
+        journal_type:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/JournalLine'
+
+    JournalLine:
+      type: object
+      properties:
+        account:
+          type: string
+          format: uuid
+        debit_amount:
+          type: number
+          format: decimal
+        credit_amount:
+          type: number
+          format: decimal
+        description:
+          type: string
+
+    JournalCreate:
+      type: object
+      required:
+        - journal_date
+        - journal_type
+        - description
+        - lines
+      properties:
+        journal_date:
+          type: string
+          format: date
+        journal_type:
+          type: string
+        description:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/JournalLine'
+
+    TaxInvoiceCreate:
+      type: object
+      required:
+        - customer_id
+        - customer_name
+        - subtotal
+      properties:
+        customer_id:
+          type: string
+          format: uuid
+        customer_name:
+          type: string
+        subtotal:
+          type: number
+          format: decimal
+        vat_applicable:
+          type: boolean
+
+    ReceiptCreate:
+      type: object
+      required:
+        - customer_id
+        - amount
+        - payment_method
+      properties:
+        customer_id:
+          type: string
+          format: uuid
+        amount:
+          type: number
+          format: decimal
+        payment_method:
+          type: string
+          enum: [CASH, BANK_TRANSFER, MPESA]
+
+
+
+
+

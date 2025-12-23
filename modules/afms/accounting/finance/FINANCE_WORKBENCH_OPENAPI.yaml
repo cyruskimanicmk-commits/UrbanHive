@@ -1,0 +1,108 @@
+openapi: 3.0.1
+info:
+  title: Finance Workbench
+  version: v1
+paths:
+  /v1/inbound-transactions/:
+    post:
+      summary: Ingest inbound transaction (webhook)
+      responses:
+        '201': { description: ingested }
+  /v1/inbound-transactions/{id}/decide-match/:
+    post:
+      summary: Accept/override match and post receipt using a posting profile
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [posting_profile_id]
+              properties:
+                posting_profile_id: { type: string, format: uuid }
+                schedule_line_id: { type: string, format: uuid }
+      responses:
+        '201': { description: posted receipt }
+  /v1/reconciliation-runs/:
+    post:
+      summary: Start reconciliation run with rule set
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project]
+              properties:
+                project: { type: string, format: uuid }
+                rule_set_id: { type: string, format: uuid }
+      responses:
+        '201': { description: run started }
+  /v1/reconciliation-runs/{id}/proposals/:
+    get:
+      summary: List proposed matches for a run
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: proposals listed }
+  /v1/reconciliation-runs/{id}/decide/:
+    post:
+      summary: Accept/Reject a match with step-up enforcement
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [match_id, decision]
+              properties:
+                match_id: { type: string, format: uuid }
+                decision: { type: string, enum: [ACCEPT, REJECT] }
+                schedule_line_id: { type: string, format: uuid }
+      responses:
+        '200': { description: decision recorded }
+  /v1/admin/connectors/{provider_code}/rotate/:
+    post:
+      summary: Dual-control token rotation for connectors
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: provider_code
+          required: true
+          schema: { type: string }
+      responses:
+        '202': { description: rotation initiated }
+  /v1/reports/settlements/:
+    get:
+      summary: Export settlement vs postings vs bank
+      security:
+        - bearerAuth: []
+      responses:
+        '200': { description: report generated }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

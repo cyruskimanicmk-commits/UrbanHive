@@ -31,7 +31,7 @@ venv\Scripts\activate.bat
 python3 -m venv venv
 
 # Activate virtual environment
-source venv/bin/activate
+source venv/bin/activate  # Linux/Mac
 ```
 
 ## Step 2: Install Dependencies
@@ -167,5 +167,17 @@ For production deployment, see:
 ---
 
 **Note**: All commands assume you're in the project root directory (`UrbanHive`)
+
+
+
+
+
+
+
+
+
+
+
+
 
 

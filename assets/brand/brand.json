@@ -1,0 +1,32 @@
+{
+  "name": "UrbanHive",
+  "version": "1.0.0",
+  "colors": {
+    "primary": "#F97316",
+    "primaryDark": "#0B1224",
+    "primaryLight": "#F8FAFC",
+    "accent": "#F59E0B",
+    "muted": "#475569"
+  },
+  "safeSpace": {
+    "multiplier": 0.25,
+    "description": "Maintain at least 25% of the logo height as clear space around all sides."
+  },
+  "minimumSizes": {
+    "print": "18mm width",
+    "screen": "120px width",
+    "favicon": "32px square",
+    "mark": "24px square"
+  },
+  "typography": {
+    "primary": "Inter, 'Segoe UI', system-ui, sans-serif",
+    "displayWeight": 700,
+    "bodyWeight": 500
+  },
+  "usageNotes": [
+    "Do not recolor or distort the logo.",
+    "Use the inverse logo on light backgrounds, primary on dark backgrounds.",
+    "Use monochrome only for emboss, fax, or single-color production.",
+    "Always regenerate derived assets into assets/generated via build tooling; never hand-edit outputs."
+  ]
+}

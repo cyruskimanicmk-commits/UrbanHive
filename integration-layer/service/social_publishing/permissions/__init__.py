@@ -1,0 +1,1 @@
+# Social Publishing RBAC permissions

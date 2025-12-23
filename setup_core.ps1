@@ -50,3 +50,16 @@ Write-Host "Admin interface: http://127.0.0.1:8000/admin/" -ForegroundColor Cyan
 Write-Host "API endpoints: http://127.0.0.1:8000/api/v1/" -ForegroundColor Cyan
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+

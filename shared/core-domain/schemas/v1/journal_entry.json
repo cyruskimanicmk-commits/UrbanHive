@@ -1,0 +1,29 @@
+{
+  "$id": "https://urbanhive.internal/schemas/v1/journal_entry.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "JournalEntry",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "journal_type": { "type": "string" },
+    "posting_date": { "type": "string", "format": "date" },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "account": { "type": "string" },
+          "debit": { "type": "number" },
+          "credit": { "type": "number" },
+          "dimensions": { "type": "object" }
+        },
+        "required": ["account"]
+      }
+    },
+    "dimensions": { "type": "object" },
+    "status": { "type": "string", "enum": ["draft", "posted", "reversed"] },
+    "source_module": { "type": "string", "enum": ["rems", "afms"] },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "required": ["id", "posting_date", "status", "source_module", "created_at"]
+}

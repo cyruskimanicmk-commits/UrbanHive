@@ -1,0 +1,1061 @@
+openapi: 3.0.3
+info:
+  title: UrbanHive Payments & Reconciliation API
+  description: |
+    Complete API specification for the Payments and Reconciliation capability.
+    
+    ## System Boundaries
+    - **Integration Layer**: Webhook ingestion, event distribution
+    - **AFMS (Finance)**: Matching, workbench, posting, confirmations
+    - **REMS**: Payment claims, schedule views, inventory updates
+    
+    ## Authentication
+    All endpoints require JWT authentication except webhooks which use HMAC-SHA256 signatures.
+    
+    ## Idempotency
+    All POST operations support idempotency via the `Idempotency-Key` header.
+  version: 1.0.0
+  contact:
+    name: UrbanHive Platform Team
+    email: platform@urbanhive.co.ke
+
+servers:
+  - url: https://api.urbanhive.co.ke/v1
+    description: Production
+  - url: https://staging-api.urbanhive.co.ke/v1
+    description: Staging
+
+tags:
+  - name: Webhooks
+    description: Payment provider webhook ingestion
+  - name: Transactions
+    description: Inbound transaction management
+  - name: Matching
+    description: Reconciliation matching operations
+  - name: Workbench
+    description: Manual review workbench
+  - name: Claims
+    description: Payment claim management
+  - name: Receipts
+    description: Receipt posting
+  - name: Reports
+    description: Reconciliation reports
+
+paths:
+  # ============================================
+  # WEBHOOK INGESTION (Integration Layer)
+  # ============================================
+  /webhooks/{provider_code}:
+    post:
+      tags: [Webhooks]
+      summary: Receive provider webhook
+      description: |
+        Idempotent webhook receiver for payment providers.
+        Validates signature, stores raw payload, emits events.
+      operationId: receiveWebhook
+      parameters:
+        - name: provider_code
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [mpesa, mpesa_paybill, kcb, equity, coop, paystack, dpo, pesapal]
+        - name: X-Webhook-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+          description: HMAC-SHA256 signature
+        - name: X-Webhook-Timestamp
+          in: header
+          required: true
+          schema:
+            type: string
+            format: date-time
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '202':
+          description: Webhook accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookAcceptedResponse'
+        '400':
+          description: Invalid payload
+        '401':
+          description: Invalid signature
+        '409':
+          description: Duplicate (already processed)
+      security: []  # No auth - signature based
+
+  # ============================================
+  # INBOUND TRANSACTIONS (AFMS)
+  # ============================================
+  /finance/transactions:
+    get:
+      tags: [Transactions]
+      summary: List inbound transactions
+      description: Query inbound transactions with filters
+      operationId: listTransactions
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, matched, posted, rejected]
+        - name: provider_code
+          in: query
+          schema:
+            type: string
+        - name: date_from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: min_amount
+          in: query
+          schema:
+            type: number
+        - name: max_amount
+          in: query
+          schema:
+            type: number
+        - name: county_code
+          in: query
+          schema:
+            type: string
+        - name: project_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 100
+      responses:
+        '200':
+          description: Transaction list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionListResponse'
+      security:
+        - bearerAuth: []
+
+  /finance/transactions/{transaction_id}:
+    get:
+      tags: [Transactions]
+      summary: Get transaction details
+      operationId: getTransaction
+      parameters:
+        - name: transaction_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Transaction details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboundTransaction'
+      security:
+        - bearerAuth: []
+
+  # ============================================
+  # RECONCILIATION MATCHING (AFMS)
+  # ============================================
+  /finance/reconciliation/runs:
+    post:
+      tags: [Matching]
+      summary: Start reconciliation run
+      description: Start a new reconciliation run with specified filters
+      operationId: startReconciliationRun
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReconciliationRunRequest'
+      responses:
+        '201':
+          description: Run started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconciliationRun'
+      security:
+        - bearerAuth: []
+
+    get:
+      tags: [Matching]
+      summary: List reconciliation runs
+      operationId: listReconciliationRuns
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [queued, running, completed, failed]
+        - name: date_from
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Run list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReconciliationRun'
+      security:
+        - bearerAuth: []
+
+  /finance/reconciliation/proposals:
+    get:
+      tags: [Matching]
+      summary: List match proposals
+      description: Get pending match proposals for review
+      operationId: listMatchProposals
+      parameters:
+        - name: confidence_min
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 1
+        - name: project_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: min_amount
+          in: query
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Proposal list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MatchProposal'
+      security:
+        - bearerAuth: []
+
+  /finance/reconciliation/proposals/{proposal_id}/decision:
+    post:
+      tags: [Workbench]
+      summary: Decide on match proposal
+      description: Accept or reject a match proposal
+      operationId: decideProposal
+      parameters:
+        - name: proposal_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Step-Up-Token
+          in: header
+          schema:
+            type: string
+          description: Step-up authentication token (required for high-value)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MatchDecisionRequest'
+      responses:
+        '200':
+          description: Decision recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchDecisionResponse'
+        '428':
+          description: Step-up authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StepUpRequired'
+      security:
+        - bearerAuth: []
+
+  # ============================================
+  # PAYMENT CLAIMS (REMS → AFMS)
+  # ============================================
+  /rems/claims:
+    post:
+      tags: [Claims]
+      summary: Submit payment claim
+      description: |
+        Submit a payment claim to Finance.
+        Does NOT mark payment as cleared - only Finance can do that.
+      operationId: submitClaim
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentClaimRequest'
+      responses:
+        '201':
+          description: Claim submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentClaim'
+      security:
+        - bearerAuth: []
+
+    get:
+      tags: [Claims]
+      summary: List payment claims
+      operationId: listClaims
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, submitted, under_review, evidence_requested, matched, posted, rejected]
+        - name: deal_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Claim list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaymentClaim'
+      security:
+        - bearerAuth: []
+
+  /rems/claims/{claim_id}/evidence:
+    post:
+      tags: [Claims]
+      summary: Upload claim evidence
+      operationId: uploadEvidence
+      parameters:
+        - name: claim_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                evidence_type:
+                  type: string
+                  enum: [mpesa_screenshot, bank_slip, transfer_receipt, other]
+                file:
+                  type: string
+                  format: binary
+                notes:
+                  type: string
+      responses:
+        '201':
+          description: Evidence uploaded
+      security:
+        - bearerAuth: []
+
+  /finance/claims/{claim_id}/match:
+    post:
+      tags: [Workbench]
+      summary: Match claim to transaction
+      description: Finance matches a claim to an inbound transaction
+      operationId: matchClaim
+      parameters:
+        - name: claim_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimMatchRequest'
+      responses:
+        '200':
+          description: Claim matched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimMatchResponse'
+      security:
+        - bearerAuth: []
+
+  /finance/claims/{claim_id}/request-evidence:
+    post:
+      tags: [Workbench]
+      summary: Request more evidence
+      operationId: requestEvidence
+      parameters:
+        - name: claim_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [request_notes]
+              properties:
+                request_notes:
+                  type: string
+                  description: What evidence is needed
+      responses:
+        '200':
+          description: Evidence requested
+      security:
+        - bearerAuth: []
+
+  /finance/claims/{claim_id}/reject:
+    post:
+      tags: [Workbench]
+      summary: Reject claim
+      operationId: rejectClaim
+      parameters:
+        - name: claim_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason_code, reason]
+              properties:
+                reason_code:
+                  type: string
+                  enum: [no_matching_tx, amount_mismatch, duplicate_claim, invalid_evidence, other]
+                reason:
+                  type: string
+                  description: Detailed rejection reason
+      responses:
+        '200':
+          description: Claim rejected
+      security:
+        - bearerAuth: []
+
+  # ============================================
+  # RECEIPTS (AFMS)
+  # ============================================
+  /finance/receipts:
+    post:
+      tags: [Receipts]
+      summary: Post receipt
+      description: Post a receipt for a matched transaction
+      operationId: postReceipt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptPostRequest'
+      responses:
+        '201':
+          description: Receipt posted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+      security:
+        - bearerAuth: []
+
+  /finance/receipts/{receipt_id}/confirm-cleared:
+    post:
+      tags: [Receipts]
+      summary: Confirm cleared funds
+      description: |
+        Confirm that funds are cleared and emit milestone events.
+        Triggers inventory state changes in REMS.
+      operationId: confirmCleared
+      parameters:
+        - name: receipt_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                document_pack_id:
+                  type: string
+                  format: uuid
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Cleared confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClearedConfirmation'
+      security:
+        - bearerAuth: []
+
+  # ============================================
+  # BALANCE QUERIES
+  # ============================================
+  /finance/deals/{deal_id}/balance:
+    get:
+      tags: [Reports]
+      summary: Get deal balance
+      description: Get current balance snapshot for a deal (read-only)
+      operationId: getDealBalance
+      parameters:
+        - name: deal_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Balance snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceSnapshot'
+      security:
+        - bearerAuth: []
+
+  # ============================================
+  # WORKBENCH STATS
+  # ============================================
+  /finance/workbench/stats:
+    get:
+      tags: [Workbench]
+      summary: Get workbench statistics
+      operationId: getWorkbenchStats
+      responses:
+        '200':
+          description: Workbench stats
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchStats'
+      security:
+        - bearerAuth: []
+
+  # ============================================
+  # ADMIN OPERATIONS
+  # ============================================
+  /admin/connectors/{provider_code}/rotate:
+    post:
+      tags: [Admin]
+      summary: Rotate connector credentials
+      description: |
+        Dual-control operation to rotate connector credentials.
+        Requires Admin1 to initiate and Admin2 to approve.
+      operationId: rotateCredentials
+      parameters:
+        - name: provider_code
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [initiate, approve]
+                rotation_request_id:
+                  type: string
+                  format: uuid
+                  description: Required for approve action
+      responses:
+        '200':
+          description: Rotation processed
+        '403':
+          description: Dual control violation
+      security:
+        - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    WebhookAcceptedResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [accepted, duplicate]
+        transaction_id:
+          type: string
+          format: uuid
+        idempotency_key:
+          type: string
+        message:
+          type: string
+
+    InboundTransaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        provider_code:
+          type: string
+        provider_tx_id:
+          type: string
+        amount:
+          type: string
+          format: decimal
+        fee_amount:
+          type: string
+          format: decimal
+        net_amount:
+          type: string
+          format: decimal
+        currency:
+          type: string
+        payer_phone:
+          type: string
+        payer_name:
+          type: string
+        payment_reference:
+          type: string
+        narrative:
+          type: string
+        processing_status:
+          type: string
+          enum: [pending, matched, posted, rejected]
+        occurred_at:
+          type: string
+          format: date-time
+        ingested_at:
+          type: string
+          format: date-time
+        county_code:
+          type: string
+        project_id:
+          type: string
+          format: uuid
+
+    TransactionListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboundTransaction'
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+
+    ReconciliationRunRequest:
+      type: object
+      required: [date_from, date_to]
+      properties:
+        date_from:
+          type: string
+          format: date
+        date_to:
+          type: string
+          format: date
+        provider_codes:
+          type: array
+          items:
+            type: string
+        project_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    ReconciliationRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [queued, running, completed, failed]
+        date_from:
+          type: string
+          format: date
+        date_to:
+          type: string
+          format: date
+        transactions_processed:
+          type: integer
+        auto_matched:
+          type: integer
+        pending_review:
+          type: integer
+        unmatched:
+          type: integer
+        started_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+
+    MatchProposal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        transaction_id:
+          type: string
+          format: uuid
+        schedule_line_id:
+          type: string
+          format: uuid
+        deal_id:
+          type: string
+          format: uuid
+        party_id:
+          type: string
+          format: uuid
+        confidence_score:
+          type: number
+          format: float
+        match_reasons:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+              detail:
+                type: string
+              weight:
+                type: integer
+        allocated_amount:
+          type: string
+          format: decimal
+        amount_delta:
+          type: string
+          format: decimal
+        requires_step_up:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    MatchDecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [accept, reject]
+        notes:
+          type: string
+        rejection_reason:
+          type: string
+          description: Required if decision is reject
+
+    MatchDecisionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        match_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        message:
+          type: string
+
+    StepUpRequired:
+      type: object
+      properties:
+        required:
+          type: boolean
+        reason:
+          type: string
+        method:
+          type: string
+          enum: [mfa_totp, dual_approval]
+        additional_approver_role:
+          type: string
+
+    PaymentClaimRequest:
+      type: object
+      required:
+        - deal_id
+        - schedule_line_id
+        - claimed_amount
+        - payment_date
+        - payment_method
+      properties:
+        deal_id:
+          type: string
+          format: uuid
+        schedule_line_id:
+          type: string
+          format: uuid
+        payment_reference:
+          type: string
+        claimed_amount:
+          type: string
+          format: decimal
+        currency:
+          type: string
+          default: KES
+        payment_date:
+          type: string
+          format: date
+        payment_method:
+          type: string
+          enum: [mpesa, bank_transfer, sacco, cheque, cash]
+        payer_phone:
+          type: string
+        payer_name:
+          type: string
+        transaction_reference:
+          type: string
+          description: M-Pesa receipt, bank reference, etc.
+        staff_notes:
+          type: string
+
+    PaymentClaim:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        claim_reference:
+          type: string
+        deal_id:
+          type: string
+          format: uuid
+        schedule_line_id:
+          type: string
+          format: uuid
+        claimed_amount:
+          type: string
+          format: decimal
+        status:
+          type: string
+          enum: [draft, submitted, under_review, evidence_requested, matched, posted, rejected]
+        submitted_at:
+          type: string
+          format: date-time
+        evidence_count:
+          type: integer
+
+    ClaimMatchRequest:
+      type: object
+      required: [transaction_id]
+      properties:
+        transaction_id:
+          type: string
+          format: uuid
+        notes:
+          type: string
+
+    ClaimMatchResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        claim_id:
+          type: string
+          format: uuid
+        transaction_id:
+          type: string
+          format: uuid
+        match_id:
+          type: string
+          format: uuid
+        message:
+          type: string
+
+    ReceiptPostRequest:
+      type: object
+      required: [match_id]
+      properties:
+        match_id:
+          type: string
+          format: uuid
+        notes:
+          type: string
+
+    Receipt:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        receipt_number:
+          type: string
+        deal_id:
+          type: string
+          format: uuid
+        party_id:
+          type: string
+          format: uuid
+        amount:
+          type: string
+          format: decimal
+        currency:
+          type: string
+        journal_id:
+          type: string
+          format: uuid
+        posted_at:
+          type: string
+          format: date-time
+        posted_by:
+          type: string
+          format: uuid
+
+    ClearedConfirmation:
+      type: object
+      properties:
+        receipt_id:
+          type: string
+          format: uuid
+        deal_id:
+          type: string
+          format: uuid
+        milestone:
+          type: string
+          enum: [deposit_cleared, installment_cleared, final_payment_cleared]
+        inventory_action:
+          type: string
+          enum: [reserve, complete_sale, none]
+        transfer_eligible:
+          type: boolean
+        document_pack_complete:
+          type: boolean
+        cleared_at:
+          type: string
+          format: date-time
+
+    BalanceSnapshot:
+      type: object
+      properties:
+        deal_id:
+          type: string
+          format: uuid
+        total_invoiced:
+          type: string
+          format: decimal
+        total_received:
+          type: string
+          format: decimal
+        total_cleared:
+          type: string
+          format: decimal
+        outstanding_balance:
+          type: string
+          format: decimal
+        arrears_amount:
+          type: string
+          format: decimal
+        arrears_days:
+          type: integer
+        next_due_date:
+          type: string
+          format: date
+        next_due_amount:
+          type: string
+          format: decimal
+        currency:
+          type: string
+        snapshot_at:
+          type: string
+          format: date-time
+
+    WorkbenchStats:
+      type: object
+      properties:
+        pending_proposals:
+          type: integer
+        pending_claims:
+          type: integer
+        evidence_requested:
+          type: integer
+        unmatched_transactions:
+          type: integer
+        user_role:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+
+
+
+
+
+
+
+

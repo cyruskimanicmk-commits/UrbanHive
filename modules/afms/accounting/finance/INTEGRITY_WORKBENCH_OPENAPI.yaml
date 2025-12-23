@@ -1,0 +1,1342 @@
+openapi: 3.0.3
+info:
+  title: AFMS Finance Integrity Workbench API
+  description: |
+    API for the AFMS Finance Integrity and Performance Hardening system.
+    
+    Provides endpoints for:
+    - Integrity control validation
+    - Reconciliation workbench
+    - Exception handling
+    - Period close management
+    - Reporting and dashboards
+    
+    All endpoints require authentication and enforce RBAC.
+  version: 1.0.0
+  contact:
+    name: AFMS Team
+    email: afms@urbanhive.co.ke
+
+servers:
+  - url: /api/v1/afms/integrity
+    description: Production API
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Controls
+    description: Integrity control validation
+  - name: Reconciliation
+    description: Reconciliation workbench
+  - name: Exceptions
+    description: Exception queue management
+  - name: Journals
+    description: Journal entry operations
+  - name: Periods
+    description: Period close management
+  - name: Reports
+    description: Integrity reports
+  - name: Dashboards
+    description: Real-time dashboards
+
+paths:
+  # === CONTROL VALIDATION ===
+  /controls/validate/deal-coverage:
+    post:
+      tags: [Controls]
+      summary: Validate deal coverage
+      description: Check that all deals have complete payment coverage
+      operationId: validateDealCoverage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                deal_id:
+                  type: string
+                  format: uuid
+                  description: Specific deal to check (optional, checks all if omitted)
+                as_of_date:
+                  type: string
+                  format: date
+                  description: Date to evaluate coverage as of
+      responses:
+        '200':
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ControlResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /controls/validate/cash-to-receipt:
+    post:
+      tags: [Controls]
+      summary: Validate cash-to-receipt matching
+      description: Check all cleared transactions are matched or tracked
+      operationId: validateCashToReceipt
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cashbook_id:
+                  type: string
+                  format: uuid
+                as_of:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ControlResult'
+
+  /controls/validate/receipt-to-journal:
+    post:
+      tags: [Controls]
+      summary: Validate receipt-to-journal linkage
+      description: Check all receipts have corresponding journal entries
+      operationId: validateReceiptToJournal
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                receipt_id:
+                  type: string
+                  format: uuid
+                date_from:
+                  type: string
+                  format: date
+                date_to:
+                  type: string
+                  format: date
+      responses:
+        '200':
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ControlResult'
+
+  /controls/validate/inventory-milestone:
+    post:
+      tags: [Controls]
+      summary: Validate inventory milestone gate
+      description: Check if plot status change is permitted
+      operationId: validateInventoryMilestone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plot_id, new_status]
+              properties:
+                plot_id:
+                  type: string
+                  format: uuid
+                new_status:
+                  type: string
+                  enum: [reserved, sold_complete]
+                deal_id:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Gate validation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ControlResult'
+
+  /controls/validate/transfer-derecognition:
+    post:
+      tags: [Controls]
+      summary: Validate transfer derecognition readiness
+      description: Check if transfer is ready for inventory derecognition
+      operationId: validateTransferDerecognition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deal_id, document_pack_id]
+              properties:
+                deal_id:
+                  type: string
+                  format: uuid
+                document_pack_id:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Derecognition readiness result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ControlResult'
+
+  /controls/run-daily-checks:
+    post:
+      tags: [Controls]
+      summary: Run daily integrity checks
+      description: Execute all daily integrity controls
+      operationId: runDailyChecks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                as_of:
+                  type: string
+                  format: date-time
+                force:
+                  type: boolean
+                  description: Force re-run even if already run today
+      responses:
+        '200':
+          description: Daily check results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationJobResult'
+        '202':
+          description: Job queued for async execution
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: string
+                  status:
+                    type: string
+                    enum: [queued]
+
+  # === RECONCILIATION WORKBENCH ===
+  /reconciliation/workbench/pending:
+    get:
+      tags: [Reconciliation]
+      summary: Get pending reconciliation items
+      description: Retrieve items awaiting reconciliation
+      operationId: getPendingReconciliation
+      parameters:
+        - name: cashbook_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, proposed, approved, rejected]
+        - name: min_amount
+          in: query
+          schema:
+            type: number
+        - name: max_amount
+          in: query
+          schema:
+            type: number
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Pending items
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ReconciliationItem'
+                  total:
+                    type: integer
+                  page_info:
+                    $ref: '#/components/schemas/PageInfo'
+
+  /reconciliation/workbench/propose-match:
+    post:
+      tags: [Reconciliation]
+      summary: Propose a match
+      description: Propose matching a statement line to an expected item
+      operationId: proposeMatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [statement_line_id, expected_item_id]
+              properties:
+                statement_line_id:
+                  type: string
+                  format: uuid
+                expected_item_id:
+                  type: string
+                  format: uuid
+                expected_item_type:
+                  type: string
+                  enum: [schedule_line, invoice, receipt]
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Match proposal created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchProposal'
+
+  /reconciliation/workbench/approve-match:
+    post:
+      tags: [Reconciliation]
+      summary: Approve a match
+      description: Approve a proposed match (requires Finance approval role)
+      operationId: approveMatch
+      security:
+        - bearerAuth: []
+        - stepUpAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [match_id]
+              properties:
+                match_id:
+                  type: string
+                  format: uuid
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Match approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchResult'
+        '401':
+          description: Step-up authentication required for high-value match
+
+  /reconciliation/workbench/auto-match:
+    post:
+      tags: [Reconciliation]
+      summary: Run auto-matching
+      description: Run matching engine on pending items
+      operationId: runAutoMatch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cashbook_id:
+                  type: string
+                  format: uuid
+                date_from:
+                  type: string
+                  format: date
+                date_to:
+                  type: string
+                  format: date
+                match_tolerance:
+                  type: number
+                  description: Amount tolerance percentage
+                  default: 0.01
+      responses:
+        '200':
+          description: Auto-match results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  matches_proposed:
+                    type: integer
+                  items_processed:
+                    type: integer
+                  items_remaining:
+                    type: integer
+
+  /reconciliation/daily-status:
+    get:
+      tags: [Reconciliation]
+      summary: Get daily reconciliation status
+      description: Get reconciliation status for a specific date
+      operationId: getDailyReconciliationStatus
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: cashbook_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Reconciliation status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyReconciliationStatus'
+
+  # === EXCEPTION QUEUE ===
+  /exceptions/queue:
+    get:
+      tags: [Exceptions]
+      summary: Get exception queue
+      description: Retrieve items in the exception queue
+      operationId: getExceptionQueue
+      parameters:
+        - name: exception_type
+          in: query
+          schema:
+            type: string
+            enum: [duplicate, mismatch, high_value, policy_violation]
+        - name: priority
+          in: query
+          schema:
+            type: string
+            enum: [critical, high, medium, low]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, in_review, resolved]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        '200':
+          description: Exception queue items
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ExceptionItem'
+                  total:
+                    type: integer
+
+  /exceptions/{exception_id}/resolve:
+    post:
+      tags: [Exceptions]
+      summary: Resolve an exception
+      description: Resolve an exception with specified action
+      operationId: resolveException
+      parameters:
+        - name: exception_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution, notes]
+              properties:
+                resolution:
+                  type: string
+                  enum: [reject, merge, accept, escalate]
+                notes:
+                  type: string
+                merge_with:
+                  type: string
+                  format: uuid
+                  description: Required if resolution is 'merge'
+      responses:
+        '200':
+          description: Exception resolved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolutionResult'
+
+  # === JOURNAL OPERATIONS ===
+  /journals/validate:
+    post:
+      tags: [Journals]
+      summary: Validate journal entry
+      description: Validate a journal entry without posting
+      operationId: validateJournal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JournalSpec'
+      responses:
+        '200':
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  is_valid:
+                    type: boolean
+                  errors:
+                    type: array
+                    items:
+                      type: string
+
+  /journals/post:
+    post:
+      tags: [Journals]
+      summary: Post journal entry
+      description: Create and post a journal entry
+      operationId: postJournal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JournalSpec'
+      responses:
+        '201':
+          description: Journal posted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journal'
+        '400':
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '409':
+          description: Idempotency conflict - existing result returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journal'
+
+  /journals/{journal_id}/reverse:
+    post:
+      tags: [Journals]
+      summary: Reverse journal entry
+      description: Create reversal for a posted journal
+      operationId: reverseJournal
+      parameters:
+        - name: journal_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason_code]
+              properties:
+                reason_code:
+                  type: string
+                  enum: [error_correction, customer_request, duplicate, policy]
+                notes:
+                  type: string
+                evidence_attachment:
+                  type: string
+                  description: Attachment ID for evidence
+      responses:
+        '201':
+          description: Reversal posted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journal'
+        '400':
+          description: Reversal not allowed
+
+  # === PERIOD MANAGEMENT ===
+  /periods:
+    get:
+      tags: [Periods]
+      summary: Get accounting periods
+      description: List accounting periods with status
+      operationId: getPeriods
+      parameters:
+        - name: fiscal_year
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [future, open, soft_close, hard_close, locked]
+      responses:
+        '200':
+          description: Periods list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountingPeriod'
+
+  /periods/{period}/validate-close:
+    post:
+      tags: [Periods]
+      summary: Validate period for close
+      description: Run period-end validation checks
+      operationId: validatePeriodClose
+      parameters:
+        - name: period
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                close_type:
+                  type: string
+                  enum: [soft_close, hard_close]
+                  default: soft_close
+      responses:
+        '200':
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PeriodCloseValidation'
+
+  /periods/{period}/close:
+    post:
+      tags: [Periods]
+      summary: Close accounting period
+      description: Close period (requires appropriate approvals)
+      operationId: closePeriod
+      security:
+        - bearerAuth: []
+        - dualControl: []
+      parameters:
+        - name: period
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [close_type]
+              properties:
+                close_type:
+                  type: string
+                  enum: [soft_close, hard_close]
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Period closed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountingPeriod'
+        '400':
+          description: Period cannot be closed
+        '403':
+          description: Insufficient approval
+
+  # === REPORTS ===
+  /reports/daily-integrity:
+    get:
+      tags: [Reports]
+      summary: Get daily integrity report
+      description: Comprehensive daily report for Admin 1 and Admin 2
+      operationId: getDailyIntegrityReport
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Daily report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyIntegrityReport'
+
+  /reports/trial-balance:
+    get:
+      tags: [Reports]
+      summary: Get trial balance
+      description: Trial balance for a period
+      operationId: getTrialBalance
+      parameters:
+        - name: period
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+        - name: company_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Trial balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrialBalance'
+
+  /reports/aged-receivables:
+    get:
+      tags: [Reports]
+      summary: Get aged receivables
+      description: Aged receivables analysis
+      operationId: getAgedReceivables
+      parameters:
+        - name: as_of_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: county_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: project_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Aged receivables
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgedReceivablesReport'
+
+  /reports/control-effectiveness:
+    get:
+      tags: [Reports]
+      summary: Get control effectiveness metrics
+      description: Metrics on control performance
+      operationId: getControlEffectiveness
+      parameters:
+        - name: date_from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Control metrics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ControlEffectivenessReport'
+
+  # === DASHBOARDS ===
+  /dashboards/integrity-summary:
+    get:
+      tags: [Dashboards]
+      summary: Get integrity summary dashboard
+      description: Real-time integrity status
+      operationId: getIntegritySummary
+      responses:
+        '200':
+          description: Integrity summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegritySummary'
+
+  /dashboards/reconciliation-status:
+    get:
+      tags: [Dashboards]
+      summary: Get reconciliation status dashboard
+      description: Real-time reconciliation status
+      operationId: getReconciliationDashboard
+      responses:
+        '200':
+          description: Reconciliation dashboard
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconciliationDashboard'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    stepUpAuth:
+      type: http
+      scheme: bearer
+      description: Step-up authentication for high-value operations
+    dualControl:
+      type: apiKey
+      in: header
+      name: X-Dual-Control-Token
+      description: Dual control approval token
+
+  responses:
+    Unauthorized:
+      description: Authentication required
+    Forbidden:
+      description: Insufficient permissions
+
+  schemas:
+    ControlResult:
+      type: object
+      properties:
+        control_id:
+          type: string
+        control_name:
+          type: string
+        status:
+          type: string
+          enum: [passed, failed, warning, skipped]
+        executed_at:
+          type: string
+          format: date-time
+        passed:
+          type: boolean
+        failures:
+          type: array
+          items:
+            $ref: '#/components/schemas/ControlFailure'
+        warnings:
+          type: array
+          items:
+            type: string
+        metadata:
+          type: object
+
+    ControlFailure:
+      type: object
+      properties:
+        control_id:
+          type: string
+        control_name:
+          type: string
+        severity:
+          type: string
+          enum: [critical, high, medium, low]
+        message:
+          type: string
+        entity_type:
+          type: string
+        entity_id:
+          type: string
+        details:
+          type: object
+        suggested_action:
+          type: string
+        sla_hours:
+          type: integer
+
+    ValidationJobResult:
+      type: object
+      properties:
+        job_id:
+          type: string
+        job_type:
+          type: string
+        status:
+          type: string
+          enum: [pending, running, completed, failed]
+        started_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+        duration_seconds:
+          type: number
+        items_checked:
+          type: integer
+        failures_found:
+          type: integer
+        alerts_created:
+          type: integer
+        summary:
+          type: object
+
+    ReconciliationItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        cashbook_id:
+          type: string
+          format: uuid
+        statement_line_id:
+          type: string
+          format: uuid
+        transaction_date:
+          type: string
+          format: date
+        amount:
+          type: number
+        reference:
+          type: string
+        payer_reference:
+          type: string
+        status:
+          type: string
+          enum: [pending, proposed, matched, exception]
+        proposed_match:
+          $ref: '#/components/schemas/MatchProposal'
+
+    MatchProposal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        statement_line_id:
+          type: string
+          format: uuid
+        expected_item_id:
+          type: string
+          format: uuid
+        expected_item_type:
+          type: string
+        match_score:
+          type: number
+        match_reason:
+          type: string
+        proposed_by:
+          type: string
+        proposed_at:
+          type: string
+          format: date-time
+
+    MatchResult:
+      type: object
+      properties:
+        match_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [approved, rejected]
+        approved_by:
+          type: string
+        approved_at:
+          type: string
+          format: date-time
+        receipt_id:
+          type: string
+          format: uuid
+        journal_id:
+          type: string
+          format: uuid
+
+    ExceptionItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        exception_type:
+          type: string
+        priority:
+          type: string
+        status:
+          type: string
+        entity_type:
+          type: string
+        entity_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        details:
+          type: object
+
+    ResolutionResult:
+      type: object
+      properties:
+        exception_id:
+          type: string
+          format: uuid
+        resolution:
+          type: string
+        resolved_by:
+          type: string
+        resolved_at:
+          type: string
+          format: date-time
+        action_taken:
+          type: string
+
+    JournalSpec:
+      type: object
+      required: [journal_type, posting_date, description, lines]
+      properties:
+        journal_type:
+          type: string
+          enum: [general, sales, receipt, purchase, payment, adjustment, reversal]
+        posting_date:
+          type: string
+          format: date
+        description:
+          type: string
+        reference:
+          type: string
+        source_document_type:
+          type: string
+        source_document_id:
+          type: string
+        idempotency_key:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/JournalLineSpec'
+
+    JournalLineSpec:
+      type: object
+      required: [account_id]
+      properties:
+        account_id:
+          type: string
+          format: uuid
+        debit_amount:
+          type: number
+          default: 0
+        credit_amount:
+          type: number
+          default: 0
+        description:
+          type: string
+        party_id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+
+    Journal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        entry_number:
+          type: string
+        journal_type:
+          type: string
+        posting_date:
+          type: string
+          format: date
+        accounting_period:
+          type: string
+        description:
+          type: string
+        total_debit:
+          type: number
+        total_credit:
+          type: number
+        status:
+          type: string
+        posted_at:
+          type: string
+          format: date-time
+
+    ValidationError:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            type: string
+        details:
+          type: object
+
+    AccountingPeriod:
+      type: object
+      properties:
+        period_code:
+          type: string
+        fiscal_year:
+          type: integer
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [future, open, soft_close, hard_close, locked]
+        closed_at:
+          type: string
+          format: date-time
+        closed_by:
+          type: string
+
+    PeriodCloseValidation:
+      type: object
+      properties:
+        period:
+          type: string
+        validation_type:
+          type: string
+        all_checks_passed:
+          type: boolean
+        checklist:
+          type: array
+          items:
+            type: object
+            properties:
+              item:
+                type: string
+              passed:
+                type: boolean
+              details:
+                type: object
+        ready_for_close:
+          type: boolean
+        blocking_issues:
+          type: array
+          items:
+            type: string
+
+    DailyIntegrityReport:
+      type: object
+      properties:
+        report_date:
+          type: string
+          format: date
+        generated_at:
+          type: string
+          format: date-time
+        key_metrics:
+          type: object
+          properties:
+            total_unreconciled_amount:
+              type: number
+            unreconciled_count:
+              type: integer
+            pending_exceptions:
+              type: integer
+            total_arrears_amount:
+              type: number
+            dlq_backlog:
+              type: integer
+        requires_immediate_attention:
+          type: boolean
+        sections:
+          type: object
+
+    TrialBalance:
+      type: object
+      properties:
+        period:
+          type: string
+        company_id:
+          type: string
+        accounts:
+          type: array
+          items:
+            type: object
+            properties:
+              account_id:
+                type: string
+              account_code:
+                type: string
+              account_name:
+                type: string
+              debit:
+                type: number
+              credit:
+                type: number
+        total_debit:
+          type: number
+        total_credit:
+          type: number
+        is_balanced:
+          type: boolean
+
+    AgedReceivablesReport:
+      type: object
+      properties:
+        as_of_date:
+          type: string
+          format: date
+        total_outstanding:
+          type: number
+        aging_buckets:
+          type: object
+          properties:
+            current:
+              type: number
+            days_30:
+              type: number
+            days_60:
+              type: number
+            days_90:
+              type: number
+            days_120_plus:
+              type: number
+        by_customer:
+          type: array
+          items:
+            type: object
+
+    ControlEffectivenessReport:
+      type: object
+      properties:
+        period:
+          type: object
+          properties:
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+        metrics:
+          type: object
+
+    IntegritySummary:
+      type: object
+      properties:
+        last_updated:
+          type: string
+          format: date-time
+        overall_status:
+          type: string
+          enum: [healthy, warning, critical]
+        controls_status:
+          type: object
+        active_alerts:
+          type: integer
+        pending_exceptions:
+          type: integer
+        reconciliation_status:
+          type: object
+
+    ReconciliationDashboard:
+      type: object
+      properties:
+        last_updated:
+          type: string
+          format: date-time
+        today_status:
+          type: object
+          properties:
+            total_inbound:
+              type: number
+            matched:
+              type: number
+            pending:
+              type: number
+            exceptions:
+              type: number
+        by_cashbook:
+          type: array
+          items:
+            type: object
+
+    DailyReconciliationStatus:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [pending, in_progress, complete, exceptions]
+        completion_percentage:
+          type: number
+        total_items:
+          type: integer
+        matched_items:
+          type: integer
+        pending_items:
+          type: integer
+        exception_items:
+          type: integer
+
+    PageInfo:
+      type: object
+      properties:
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        has_more:
+          type: boolean
+
+
+
+
+
+
+
+
+

@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
+from django.utils import timezone
 
 
 class CustomUserManager(BaseUserManager):
@@ -40,6 +41,31 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     is_superuser = models.BooleanField(default=False)
     date_joined = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    # MFA / TOTP
+    mfa_enabled = models.BooleanField(default=False)
+    totp_secret = models.CharField(max_length=64, blank=True, null=True)
+    
+    # Override PermissionsMixin fields to avoid conflicts with core.User
+    groups = models.ManyToManyField(
+        'auth.Group',
+        verbose_name='groups',
+        blank=True,
+        help_text='The groups this user belongs to. A user will get all permissions granted to each of their groups.',
+        related_name='customuser_set',
+        related_query_name='customuser',
+    )
+    user_permissions = models.ManyToManyField(
+        'auth.Permission',
+        verbose_name='user permissions',
+        blank=True,
+        help_text='Specific permissions for this user.',
+        related_name='customuser_set',
+        related_query_name='customuser',
+    )
+    
+    # RBAC scopes
+    county_scope = models.ManyToManyField('core.County', blank=True, related_name='custom_users')
+    project_scope = models.ManyToManyField('properties.Project', blank=True, related_name='custom_users')
     
     objects = CustomUserManager()
     
@@ -60,3 +86,66 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     def get_short_name(self):
         """Return the short name of the user."""
         return self.first_name or self.email
+
+
+class AuditEvent(models.Model):
+    """Lightweight audit event for authentication and posture actions."""
+
+    ACTION_CHOICES = [
+        ("LOGIN_SUCCESS", "Login success"),
+        ("LOGIN_MFA_FAILED", "Login MFA failed"),
+        ("STEP_UP_VERIFIED", "Step-up verified"),
+        ("STEP_UP_FAILED", "Step-up failed"),
+        ("DEVICE_POSTURE_TRUSTED", "Device posture trusted"),
+        ("DEVICE_POSTURE_FAILED", "Device posture failed"),
+        ("REFRESH_REUSE", "Refresh reuse detected"),
+        ("DEVICE_BIND_MISMATCH", "Device bind mismatch"),
+        ("FORCE_LOGOUT", "Force logout"),
+        ("OFFBOARD", "Offboard"),
+    ]
+
+    user = models.ForeignKey(
+        CustomUser,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="audit_events",
+    )
+    action = models.CharField(max_length=64, choices=ACTION_CHOICES)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.TextField(blank=True)
+    device_id = models.CharField(max_length=255, blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = "accounts_audit_event"
+        indexes = [
+            models.Index(fields=["action", "created_at"]),
+            models.Index(fields=["user", "created_at"]),
+        ]
+        ordering = ["-created_at"]
+
+
+class SessionFamily(models.Model):
+    """Tracks refresh token families for reuse revocation."""
+
+    family_id = models.CharField(max_length=64, unique=True)
+    user = models.ForeignKey(
+        CustomUser,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="session_families",
+    )
+    revoked = models.BooleanField(default=False)
+    created_at = models.DateTimeField(default=timezone.now)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    reason = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        db_table = "accounts_session_family"
+        indexes = [
+            models.Index(fields=["family_id"]),
+            models.Index(fields=["user", "created_at"]),
+        ]

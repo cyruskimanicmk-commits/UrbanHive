@@ -1,0 +1,584 @@
+openapi: 3.0.3
+info:
+  title: UrbanHive AI Access Layer API
+  description: |
+    Secure API for AI assistants to access UrbanHive ecosystem data.
+    All requests are routed through user authentication with RBAC enforcement,
+    row-level security, and field masking.
+  version: 1.0.0
+  contact:
+    name: UrbanHive Development Team
+    email: dev@urbanhive.com
+
+servers:
+  - url: https://api.urbanhive.com/v1/ai
+    description: Production server
+  - url: https://staging.api.urbanhive.com/v1/ai
+    description: Staging server
+
+security:
+  - BearerAuth: []
+
+paths:
+  /query:
+    post:
+      summary: Process AI Query
+      description: |
+        Main endpoint for AI assistants to submit natural language queries.
+        Processes queries through constrained execution plans with full security enforcement.
+      operationId: processAIQuery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - query_text
+              properties:
+                query_text:
+                  type: string
+                  description: Natural language query from AI assistant
+                  example: "Show me the current listings in Machakos county"
+                session_id:
+                  type: string
+                  format: uuid
+                  description: Optional session identifier for grouping related queries
+                context:
+                  type: object
+                  description: Additional context (offline status, user role, etc.)
+                  properties:
+                    is_offline:
+                      type: boolean
+                      default: false
+                    user_role:
+                      type: string
+                      enum: [sales_agent, finance_officer, admin]
+                    delegation_policy:
+                      type: string
+                      description: Any delegation policy in effect
+      responses:
+        '200':
+          description: Query processed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [success]
+                  response:
+                    $ref: '#/components/schemas/AIResponse'
+                  audit:
+                    $ref: '#/components/schemas/AuditInfo'
+                  permissions:
+                    $ref: '#/components/schemas/PermissionSummary'
+        '403':
+          description: Policy violation or insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [policy_violation]
+                  violations:
+                    type: array
+                    items:
+                      type: string
+                  permissions:
+                    $ref: '#/components/schemas/PermissionSummary'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: System error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /tools/{tool_name}/execute:
+    post:
+      summary: Execute Specific Tool
+      description: |
+        Direct tool execution endpoint (primarily for testing and admin use).
+        In production, tools should be called through the main /query endpoint.
+      operationId: executeTool
+      parameters:
+        - name: tool_name
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - get_listings
+              - get_leads
+              - get_deal_pipeline
+              - get_receipts
+              - get_reconciliation_status
+              - get_project_profitability
+              - get_marketing_insights
+              - metrics_query
+              - task_coach
+              - write_proposal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                parameters:
+                  type: object
+                  description: Tool-specific parameters
+                context:
+                  type: object
+                  description: Execution context
+      responses:
+        '200':
+          description: Tool executed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolResponse'
+        '403':
+          description: Permission denied
+        '400':
+          description: Invalid parameters
+
+  /metrics/{metric_name}:
+    get:
+      summary: Get Metric Data
+      description: Retrieve specific metric data with RBAC enforcement
+      operationId: getMetricData
+      parameters:
+        - name: metric_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: dimensions
+          in: query
+          schema:
+            type: string
+            description: JSON-encoded dimension filters
+        - name: time_range
+          in: query
+          schema:
+            type: string
+            description: JSON-encoded time range (start_date, end_date)
+        - name: include_trend
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Metric data retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricData'
+        '403':
+          description: Access denied to metric
+
+  /cache/{cache_key}:
+    get:
+      summary: Get Cached Data
+      description: Retrieve cached data for offline support
+      operationId: getCachedData
+      parameters:
+        - name: cache_key
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cache data retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: string
+                    description: Encrypted cached data
+                  metadata:
+                    $ref: '#/components/schemas/CacheMetadata'
+        '404':
+          description: Cache entry not found
+
+  /write-proposals:
+    post:
+      summary: Create Write Proposal
+      description: Submit a write operation proposal for approval
+      operationId: createWriteProposal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - operation_type
+                - record_id
+                - proposed_changes
+              properties:
+                operation_type:
+                  type: string
+                  enum: [create, update, delete, refund, journal_posting]
+                record_id:
+                  type: string
+                  description: ID of record to modify
+                proposed_changes:
+                  type: object
+                  description: Changes to propose
+                justification:
+                  type: string
+                  description: Business justification for changes
+      responses:
+        '201':
+          description: Proposal created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  proposal_id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum: [pending_approval]
+                  requires_approval:
+                    type: boolean
+                  estimated_completion:
+                    type: string
+                    format: date-time
+
+  /audit/sessions/{session_id}:
+    get:
+      summary: Get AI Session Audit
+      description: Admin endpoint to retrieve AI session audit details
+      operationId: getAISessionAudit
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Session audit data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AISessionAudit'
+        '403':
+          description: Admin access required
+        '404':
+          description: Session not found
+
+components:
+  schemas:
+    AIResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          description: Tool execution results organized by tool type
+          additionalProperties:
+            type: object
+            properties:
+              data:
+                type: array
+                items: {}
+              count:
+                type: integer
+              masked_fields:
+                type: array
+                items:
+                  type: string
+              audit_links:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditLink'
+        summary:
+          type: object
+          properties:
+            total_records:
+              type: integer
+            tools_executed:
+              type: integer
+            execution_time_ms:
+              type: integer
+        links:
+          type: object
+          properties:
+            audit:
+              type: array
+              items:
+                $ref: '#/components/schemas/AuditLink'
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/DataLink'
+        metadata:
+          type: object
+          properties:
+            query_complexity:
+              type: integer
+            cached_results:
+              type: boolean
+            offline_mode:
+              type: boolean
+        offline_indicators:
+          type: object
+          properties:
+            data_source:
+              type: string
+              enum: [local_cache, unknown]
+            data_freshness:
+              type: object
+              properties:
+                last_updated:
+                  type: string
+                  format: date-time
+                staleness_minutes:
+                  type: integer
+                is_stale:
+                  type: boolean
+            cache_notice:
+              type: string
+
+    AuditInfo:
+      type: object
+      properties:
+        session_id:
+          type: string
+          format: uuid
+        execution_time_ms:
+          type: integer
+        tools_executed:
+          type: integer
+        records_accessed:
+          type: array
+          items:
+            type: object
+            properties:
+              table:
+                type: string
+              id:
+                type: string
+                format: uuid
+              action:
+                type: string
+                enum: [read, masked]
+
+    PermissionSummary:
+      type: object
+      properties:
+        can_access:
+          type: array
+          items:
+            type: string
+          description: What the user can access
+        cannot_access:
+          type: array
+          items:
+            type: string
+          description: What the user cannot access
+        limitations:
+          type: array
+          items:
+            type: string
+          description: Access limitations and masking applied
+
+    AuditLink:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [query_plan, ai_action_ledger, tool_execution]
+        url:
+          type: string
+          format: uri
+        description:
+          type: string
+
+    DataLink:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [data_record]
+        url:
+          type: string
+          format: uri
+        description:
+          type: string
+
+    ToolResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items: {}
+        metadata:
+          type: object
+          properties:
+            record_count:
+              type: integer
+            tool_name:
+              type: string
+            execution_time_ms:
+              type: integer
+            records_returned:
+              type: integer
+            fields_masked:
+              type: array
+              items:
+                type: string
+            audit_links:
+              type: array
+              items:
+                $ref: '#/components/schemas/AuditLink'
+            data_links:
+              type: array
+              items:
+                $ref: '#/components/schemas/DataLink'
+
+    MetricData:
+      type: array
+      items:
+        type: object
+        properties:
+          metric_name:
+            type: string
+          display_name:
+            type: string
+          value:
+            type: number
+          dimensions:
+            type: object
+          calculated_at:
+            type: string
+            format: date-time
+          confidence_level:
+            type: number
+            minimum: 0
+            maximum: 1
+          trend:
+            type: object
+            properties:
+              direction:
+                type: string
+                enum: [increasing, decreasing, stable]
+              change_percent:
+                type: number
+
+    CacheMetadata:
+      type: object
+      properties:
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        data_version:
+          type: string
+        staleness_indicator:
+          type: string
+          enum: [fresh, stale, expired]
+        last_accessed_at:
+          type: string
+          format: date-time
+
+    AISessionAudit:
+      type: object
+      properties:
+        session_id:
+          type: string
+          format: uuid
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            username:
+              type: string
+        session_type:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+        duration_ms:
+          type: integer
+        prompt_text:
+          type: string
+        tool_calls:
+          type: array
+          items:
+            type: object
+            properties:
+              tool_name:
+                type: string
+              parameters:
+                type: object
+              result:
+                type: object
+              execution_time_ms:
+                type: integer
+              started_at:
+                type: string
+                format: date-time
+        response_data:
+          type: object
+        records_accessed:
+          type: array
+          items:
+            type: object
+            properties:
+              table:
+                type: string
+              id:
+                type: string
+              action:
+                type: string
+        rbac_scopes_applied:
+          type: object
+        field_masking_applied:
+          type: object
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [error]
+        error:
+          type: string
+        error_type:
+          type: string
+        permissions:
+          $ref: '#/components/schemas/PermissionSummary'
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token from user authentication

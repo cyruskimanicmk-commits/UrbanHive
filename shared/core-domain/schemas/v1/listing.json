@@ -1,0 +1,19 @@
+{
+  "$id": "https://urbanhive.internal/schemas/v1/listing.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Listing",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "plot_id": { "type": "string", "format": "uuid" },
+    "public_id": { "type": "string", "format": "uuid" },
+    "status": { "type": "string", "enum": ["draft", "ready_review", "approved", "published", "unpublished", "expired", "retired"] },
+    "visibility": { "type": "string", "enum": ["public", "internal", "archived"] },
+    "price": { "type": "number" },
+    "pricing_version": { "type": "string" },
+    "category": { "type": "string" },
+    "demand_score": { "type": "number" },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "required": ["id", "plot_id", "public_id", "status", "visibility", "created_at"]
+}

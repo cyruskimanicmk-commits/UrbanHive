@@ -18,3 +18,16 @@ Write-Host ""
 celery -A marketing_site beat --loglevel=info
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
